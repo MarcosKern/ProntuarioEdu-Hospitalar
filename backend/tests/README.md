@@ -7,12 +7,15 @@ Use o venv de Python 3.12 com `requirements-dev.txt`, preparado no roteiro princ
 ## Verificações sem MySQL
 
 ```bash
-.venv/bin/python -m ruff check src tests scripts
+.venv/bin/python -m ruff check src tests scripts migrations ../.devcontainer ../.agents
+.venv/bin/python -m ruff format --check src tests scripts migrations ../.devcontainer ../.agents
 .venv/bin/python -m pip check
 env MYSQL_TEST_URL= MYSQL_TEST_ALLOW_RESET= .venv/bin/python -m pytest -q tests/unit tests/contract
 ```
 
 Os testes unitários usam substitutos e as rotas de contrato são executadas em memória. Essa seleção não comprova integração SQL. Na suíte completa, testes dependentes de MySQL sem `MYSQL_TEST_URL` são **pulados**, não aprovados.
+
+Para aplicar o formato, use `ruff format` nos mesmos caminhos com a versão fixada em `requirements-dev.txt`.
 
 ## Suíte completa com MySQL descartável
 
@@ -95,6 +98,6 @@ A chave é encaminhada explicitamente e não aparece na saída das conexões. O 
 | `contract/` | Swagger/OAuth2/Bearer, operações OpenAPI, escopos, schemas, erros HTTP, limites, headers e exportação |
 | `integration/` | Login/sessões reais, administrador e concessões, saúde, falha/timeout SQL, transações/rollback, migrations, collation, auditoria e segurança HTTP |
 
-Rotas temporárias de paginação/erro dos testes não são endpoints da aplicação. Fixtures não carregam pacientes ou contas de demonstração no projeto. Detalhes dos testes são os próprios `test_*.py`, evitando inventários duplicados em cada subpasta.
+O teste `test_openapi.py` mantém o inventário de operações e verifica respostas, escopos, tags e paginação. Os testes por recurso verificam os campos e as regras específicas. A fixture `schema` consulta o endpoint `/openapi.json` com a conexão ao banco bloqueada. As fixtures de integração reutilizam `tests/schema.py` para carregar as tabelas e restrições necessárias do DDL oficial no MySQL descartável.
 
-A [CI](../../.github/workflows/backend.yml) executa lint, `pip check`, pytest com MySQL exclusivo e os dois locks auditados; o job `image` constrói e analisa a imagem com Trivy. [CodeQL](../../.github/workflows/codeql.yml) verifica Python separadamente. Confira os resultados no commit do PR, não em contagens históricas.
+A [CI](../../.github/workflows/backend.yml) verifica lint e formato, executa `pip check`, pytest com MySQL exclusivo e auditoria dos dois locks. O job `image` constrói e analisa a imagem com Trivy. [CodeQL](../../.github/workflows/codeql.yml) verifica Python separadamente.

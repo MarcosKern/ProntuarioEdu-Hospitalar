@@ -16,9 +16,7 @@ def criar(dados):
 
 
 def listar(limite, deslocamento):
-    items, total = contextos_assistenciais.listar_ativos_paginados(
-        limite, deslocamento
-    )
+    items, total = contextos_assistenciais.listar_ativos_paginados(limite, deslocamento)
     return {
         "items": items,
         "total": total,
