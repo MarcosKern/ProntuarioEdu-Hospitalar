@@ -9,10 +9,14 @@ FROM cadastro__leitos
 
 
 def _buscar_por_id(connection, leito_id):
-    row = connection.execute(
-        text(SELECT_LEITO + " WHERE id = :id"),
-        {"id": leito_id},
-    ).mappings().one_or_none()
+    row = (
+        connection.execute(
+            text(SELECT_LEITO + " WHERE id = :id"),
+            {"id": leito_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
     return dict(row) if row else None
 
 
@@ -32,15 +36,19 @@ def buscar_por_codigo(unidade_id, codigo):
     ):
         return None
     with engine().connect() as connection:
-        row = connection.execute(
-            text(
-                SELECT_LEITO
-                + """
+        row = (
+            connection.execute(
+                text(
+                    SELECT_LEITO
+                    + """
                 WHERE unidade_id = :unidade_id AND codigo = :codigo
                 """
-            ),
-            {"unidade_id": unidade_id, "codigo": codigo},
-        ).mappings().one_or_none()
+                ),
+                {"unidade_id": unidade_id, "codigo": codigo},
+            )
+            .mappings()
+            .one_or_none()
+        )
     return dict(row) if row else None
 
 
@@ -50,21 +58,25 @@ def listar_por_unidade(unidade_id, limite, deslocamento=0):
     _validar_paginacao(limite, deslocamento)
 
     with engine().connect() as connection:
-        rows = connection.execute(
-            text(
-                SELECT_LEITO
-                + """
+        rows = (
+            connection.execute(
+                text(
+                    SELECT_LEITO
+                    + """
                 WHERE unidade_id = :unidade_id
                 ORDER BY codigo, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-            ),
-            {
-                "unidade_id": unidade_id,
-                "limite": limite,
-                "deslocamento": deslocamento,
-            },
-        ).mappings().all()
+                ),
+                {
+                    "unidade_id": unidade_id,
+                    "limite": limite,
+                    "deslocamento": deslocamento,
+                },
+            )
+            .mappings()
+            .all()
+        )
     return [dict(row) for row in rows]
 
 

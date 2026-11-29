@@ -51,8 +51,7 @@ def listar_ativos_paginados(limite: int, deslocamento: int, nome=None):
             total = connection.execute(
                 text(
                     "SELECT COUNT(*) FROM assistencial__medicamentos"
-                    " WHERE ativo = 1"
-                    + where
+                    " WHERE ativo = 1" + where
                 ),
                 filtros,
             ).scalar_one()
@@ -118,10 +117,7 @@ def atualizar(medicamento_id, dados):
         parameters = dict(dados)
         parameters["id"] = medicamento_id
         connection.execute(
-            text(
-                "UPDATE assistencial__medicamentos "
-                f"SET {assignments} WHERE id = :id"
-            ),
+            text(f"UPDATE assistencial__medicamentos SET {assignments} WHERE id = :id"),
             parameters,
         )
         return _buscar_por_id(connection, medicamento_id)

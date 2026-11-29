@@ -10,60 +10,59 @@ MAX_LIMIT = 100
 MAX_OFFSET = 100000
 
 
+SELECT_PACIENTES_FICTICIOS = """
+SELECT id, identificador, nome, nascimento, sexo, ativo, ficticio, criado_em
+FROM cadastro__pacientes
+WHERE ficticio = 1
+"""
+
+
+def _buscar_por_id(connection, paciente_id):
+    return (
+        connection.execute(
+            text(SELECT_PACIENTES_FICTICIOS + " AND id = :id"),
+            {"id": paciente_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
+
+
 def buscar_por_id(id):
-    sql = text("""
-        SELECT id, identificador, nome, nascimento, sexo,
-               ativo, ficticio, criado_em
-        FROM cadastro__pacientes
-        WHERE id = :id AND ficticio = 1
-    """)
-
     with engine().connect() as connection:
-        resultado = connection.execute(sql, {"id": id}).mappings().one_or_none()
-
-        return resultado
+        return _buscar_por_id(connection, id)
 
 
 def buscar_por_identificador(identificador):
-    sql = text("""
-        SELECT id, identificador, nome, nascimento, sexo,
-               ativo, ficticio, criado_em
-        FROM cadastro__pacientes
-        WHERE identificador = :identificador
-          AND ficticio = 1
-        ORDER BY nome, id
-    """)
-
     with engine().connect() as connection:
-        resultado = (
-            connection.execute(sql, {"identificador": identificador})
+        return (
+            connection.execute(
+                text(
+                    SELECT_PACIENTES_FICTICIOS + " AND identificador = :identificador"
+                ),
+                {"identificador": identificador},
+            )
             .mappings()
             .one_or_none()
         )
-
-    return resultado
 
 
 def buscar_por_nome(nome):
     if not isinstance(nome, str) or not nome.strip():
         raise ValueError("Nome para busca inválido")
 
-    sql = text("""
-        SELECT id, identificador, nome, nascimento, sexo,
-               ativo, ficticio, criado_em
-        FROM cadastro__pacientes
-        WHERE nome LIKE :nome
-          AND ficticio = 1
-        ORDER BY nome, id
-    """)
-
     with engine().connect() as connection:
-        resultado = connection.execute(
-            sql,
-            {"nome": f"%{nome.strip()}%"},
+        return (
+            connection.execute(
+                text(
+                    SELECT_PACIENTES_FICTICIOS
+                    + " AND nome LIKE :nome ORDER BY nome, id"
+                ),
+                {"nome": f"%{nome.strip()}%"},
+            )
+            .mappings()
+            .all()
         )
-
-        return resultado.mappings().all()
 
 
 def listar_ativos(limite=DEFAULT_LIMIT, deslocamento=0):
@@ -83,24 +82,18 @@ def listar_ativos(limite=DEFAULT_LIMIT, deslocamento=0):
     ):
         raise ValueError("Deslocamento de paginação inválido")
 
-    sql = text("""
-        SELECT *
-        FROM cadastro__pacientes
-        WHERE ativo = 1 AND ficticio = 1
-        ORDER BY nome, id
-        LIMIT :limite OFFSET :deslocamento
-    """)
-
     with engine().connect() as connection:
-        resultado = connection.execute(
-            sql,
-            {
-                "limite": limite,
-                "deslocamento": deslocamento,
-            },
+        return (
+            connection.execute(
+                text(
+                    SELECT_PACIENTES_FICTICIOS
+                    + " AND ativo = 1 ORDER BY nome, id LIMIT :limite OFFSET :deslocamento"
+                ),
+                {"limite": limite, "deslocamento": deslocamento},
+            )
+            .mappings()
+            .all()
         )
-
-        return resultado.mappings().all()
 
 
 def _normalizar_nascimento(valor):
@@ -158,29 +151,8 @@ def criar(dados):
             parametros,
         )
 
-        resultado = (
-            sql.execute(
-                text("""
-                SELECT
-                    id,
-                    identificador,
-                    nome,
-                    nascimento,
-                    sexo,
-                    ativo,
-                    ficticio,
-                    criado_em
-                FROM cadastro__pacientes
-                WHERE id = :id
-                  AND ficticio = 1
-            """),
-                {"id": paciente_id},
-            )
-            .mappings()
-            .first()
-        )
-
-        return dict(resultado) if resultado else None
+        paciente = _buscar_por_id(sql, paciente_id)
+        return dict(paciente) if paciente else None
 
 
 def atualizar(id, dados):
@@ -213,28 +185,7 @@ def atualizar(id, dados):
         if resultado.rowcount == 0:
             return None
 
-        paciente = (
-            sql.execute(
-                text("""
-                SELECT
-                    id,
-                    identificador,
-                    nome,
-                    nascimento,
-                    sexo,
-                    ativo,
-                    ficticio,
-                    criado_em
-                FROM cadastro__pacientes
-                WHERE id = :id
-                  AND ficticio = 1
-            """),
-                {"id": id},
-            )
-            .mappings()
-            .first()
-        )
-
+        paciente = _buscar_por_id(sql, id)
         return dict(paciente) if paciente else None
 
 
