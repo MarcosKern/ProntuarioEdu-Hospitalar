@@ -1,9 +1,8 @@
-import re
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
+from tests.schema import create_domain_tables
 
 from prontuario_backend.config.database import engine
 
@@ -49,12 +48,53 @@ def unidades(application_schema):
 
 
 @pytest.fixture
+def leitos(application_schema, unidades):
+    table = "cadastro__leitos"
+    rows = [
+        {
+            "id": str(uuid4()),
+            "unidade_id": unidades[0]["id"],
+            "codigo": "B-02",
+            "situacao": "ocupado",
+        },
+        {
+            "id": str(uuid4()),
+            "unidade_id": unidades[0]["id"],
+            "codigo": "A-01",
+            "situacao": "disponivel",
+        },
+        {
+            "id": str(uuid4()),
+            "unidade_id": unidades[1]["id"],
+            "codigo": "A-01",
+            "situacao": "higienizacao",
+        },
+    ]
+    db = engine()
+
+    try:
+        with db.begin() as connection:
+            create_domain_tables(connection, table)
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO cadastro__leitos
+                        (id, unidade_id, codigo, situacao)
+                    VALUES
+                        (:id, :unidade_id, :codigo, :situacao)
+                    """
+                ),
+                rows,
+            )
+        yield rows
+    finally:
+        with db.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS cadastro__leitos"))
+
+
+@pytest.fixture
 def contextos_assistenciais(mysql_url):
-    backend = Path(__file__).resolve().parents[2]
-    source = (backend / "docs/database/prontuarioedu_mysql.sql").read_text()
     table = "assistencial__contextos_assistenciais"
-    ddl = re.search(r"CREATE TABLE `" + table + r"` \(.*?;", source, re.S)
-    assert ddl
 
     rows = [
         {
@@ -95,7 +135,7 @@ def contextos_assistenciais(mysql_url):
     try:
         with db.begin() as connection:
             connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
-            connection.execute(text(ddl.group()))
+            create_domain_tables(connection, table)
             connection.execute(
                 text(
                     f"""
@@ -115,17 +155,13 @@ def contextos_assistenciais(mysql_url):
 
 @pytest.fixture
 def medicamentos_schema(mysql_url):
-    backend = Path(__file__).resolve().parents[2]
-    source = (backend / "docs/database/prontuarioedu_mysql.sql").read_text()
     table = "assistencial__medicamentos"
-    ddl = re.search(r"CREATE TABLE `" + table + r"` \(.*?;", source, re.S)
-    assert ddl
 
     db = engine()
-    with db.begin() as connection:
-        connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
-        connection.execute(text(ddl.group()))
     try:
+        with db.begin() as connection:
+            connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+            create_domain_tables(connection, table)
         yield db
     finally:
         with db.begin() as connection:

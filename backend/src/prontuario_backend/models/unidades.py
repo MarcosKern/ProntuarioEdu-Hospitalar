@@ -74,16 +74,20 @@ def listar_ativas_paginadas(limite, deslocamento=0):
         total = connection.execute(
             text("SELECT COUNT(*) FROM cadastro__unidades" + WHERE_UNIDADES_ATIVAS)
         ).scalar_one()
-        rows = connection.execute(
-            text(
-                SELECT_UNIDADES_ATIVAS
-                + """
+        rows = (
+            connection.execute(
+                text(
+                    SELECT_UNIDADES_ATIVAS
+                    + """
                 ORDER BY nome, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-            ),
-            {"limite": limite, "deslocamento": deslocamento},
-        ).mappings().all()
+                ),
+                {"limite": limite, "deslocamento": deslocamento},
+            )
+            .mappings()
+            .all()
+        )
     return [dict(row) for row in rows], total
 
 

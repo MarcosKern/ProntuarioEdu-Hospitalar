@@ -11,10 +11,14 @@ FROM assistencial__contextos_assistenciais
 
 
 def _buscar_por_id(connection, contexto_id):
-    row = connection.execute(
-        text(SELECT_CONTEXTO + " WHERE id = :id"),
-        {"id": contexto_id},
-    ).mappings().one_or_none()
+    row = (
+        connection.execute(
+            text(SELECT_CONTEXTO + " WHERE id = :id"),
+            {"id": contexto_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
     return dict(row) if row else None
 
 
@@ -22,10 +26,14 @@ def buscar_por_id(contexto_id):
     if not isinstance(contexto_id, str) or not contexto_id:
         return None
     with engine().connect() as connection:
-        row = connection.execute(
-            text(SELECT_CONTEXTO + " WHERE id = :id"),
-            {"id": contexto_id},
-        ).mappings().one_or_none()
+        row = (
+            connection.execute(
+                text(SELECT_CONTEXTO + " WHERE id = :id"),
+                {"id": contexto_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
     return dict(row) if row else None
 
 
@@ -33,10 +41,14 @@ def buscar_por_codigo(codigo):
     if not isinstance(codigo, str) or not codigo:
         return None
     with engine().connect() as connection:
-        row = connection.execute(
-            text(SELECT_CONTEXTO + " WHERE codigo = :codigo ORDER BY nome, id"),
-            {"codigo": codigo},
-        ).mappings().one_or_none()
+        row = (
+            connection.execute(
+                text(SELECT_CONTEXTO + " WHERE codigo = :codigo ORDER BY nome, id"),
+                {"codigo": codigo},
+            )
+            .mappings()
+            .one_or_none()
+        )
     return dict(row) if row else None
 
 
@@ -44,17 +56,21 @@ def listar_ativos(limite, deslocamento=0):
     _validar_paginacao(limite, deslocamento)
 
     with engine().connect() as connection:
-        rows = connection.execute(
-            text(
-                SELECT_CONTEXTO
-                + """
+        rows = (
+            connection.execute(
+                text(
+                    SELECT_CONTEXTO
+                    + """
                 WHERE ativo = 1
                 ORDER BY nome, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-            ),
-            {"limite": limite, "deslocamento": deslocamento},
-        ).mappings().all()
+                ),
+                {"limite": limite, "deslocamento": deslocamento},
+            )
+            .mappings()
+            .all()
+        )
     return [dict(row) for row in rows]
 
 
@@ -68,17 +84,21 @@ def listar_ativos_paginados(limite, deslocamento=0):
                 "WHERE ativo = 1"
             )
         ).scalar_one()
-        rows = connection.execute(
-            text(
-                SELECT_CONTEXTO
-                + """
+        rows = (
+            connection.execute(
+                text(
+                    SELECT_CONTEXTO
+                    + """
                 WHERE ativo = 1
                 ORDER BY nome, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-            ),
-            {"limite": limite, "deslocamento": deslocamento},
-        ).mappings().all()
+                ),
+                {"limite": limite, "deslocamento": deslocamento},
+            )
+            .mappings()
+            .all()
+        )
     return [dict(row) for row in rows], total
 
 
