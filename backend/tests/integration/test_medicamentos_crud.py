@@ -50,8 +50,10 @@ def test_criar_medicamento_campos_opcionais_nulos(medicamentos):
 
 
 def test_atualizar_medicamento(medicamentos):
-    row = atualizar(
-        medicamentos[0]["id"],
+    medicamento_id = medicamentos[0]["id"]
+
+    atualizar(
+        medicamento_id,
         {
             "nome": "Paracetamol atualizada", 
             "principio_ativo": "Paracetamol",
@@ -61,10 +63,14 @@ def test_atualizar_medicamento(medicamentos):
         },
     )
 
-    assert row["id"] == medicamentos[0]["id"]
+    row = buscar_por_id(medicamento_id)
+
+    assert row is not None
     assert row["nome"] == "Paracetamol atualizada"
+    assert row["principio_ativo"] == "Acetaminofeno"
     assert row["nome_comercial"] == "Nova Marca"
     assert row["forma_farmaceutica"] == "Gotas"
+    assert row["descricao"] == "Descricao atualizada"
 
 
 def test_atualizar_medicamento_inexistente(medicamentos):
