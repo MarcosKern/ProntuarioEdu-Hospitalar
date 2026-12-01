@@ -63,6 +63,7 @@ def mysql_url():
 
 TABLES = [
     "cadastro__unidades",
+    "cadastro__leitos",
     "cadastro__profissionais",
     "cadastro__usuarios",
     "cadastro__perfis",
