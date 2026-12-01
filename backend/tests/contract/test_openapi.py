@@ -39,6 +39,30 @@ OPERATIONS = {
         204,
         None,
     ),
+    ("/api/v1/unidades/{unidade_id}/leitos", "post"): (
+        "criar_leito",
+        "LeitoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/unidades/{unidade_id}/leitos", "get"): (
+        "listar_leitos",
+        "PageResponse_LeitoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/leitos/{id}", "get"): (
+        "buscar_leito",
+        "LeitoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/leitos/{id}", "patch"): (
+        "atualizar_leito",
+        "LeitoResponse",
+        200,
+        None,
+    ),
     ("/api/v1/contextos-assistenciais", "post"): (
         "criar_contexto_assistencial",
         "ContextoAssistencialResponse",
