@@ -55,11 +55,11 @@ def test_atualizar_medicamento(medicamentos):
     atualizar(
         medicamento_id,
         {
-            "nome": "Paracetamol atualizada", 
-            "principio_ativo": "Paracetamol",
+            "nome": "Paracetamol atualizada",
+            "principio_ativo": "Acetaminofeno",
             "nome_comercial": "Nova Marca",
             "forma_farmaceutica": "Gotas",
-            "descricao": "Descricao atualizada"
+            "descricao": "Descricao atualizada",
         },
     )
 
@@ -74,9 +74,7 @@ def test_atualizar_medicamento(medicamentos):
 
 
 def test_atualizar_medicamento_inexistente(medicamentos):
-    assert atualizar(
-        str(uuid4()), {"nome": "Inexistente"}
-    ) is None
+    assert atualizar(str(uuid4()), {"nome": "Inexistente"}) is None
 
 
 def test_desativar_medicamento(medicamentos):
@@ -87,9 +85,8 @@ def test_desativar_medicamento(medicamentos):
     assert row["id"] == medicamento_id
     assert row["ativo"] == 0
     assert buscar_por_id(medicamento_id)["ativo"] == 0
-    assert medicamento_id not in {
-        item["id"] for item in listar_ativos(10, 0)
-    }
+    assert medicamento_id not in {item["id"] for item in listar_ativos(10, 0)}
+
 
 def test_desativar_medicamento_inexistente(medicamentos):
     assert desativar(str(uuid4())) is None
