@@ -1,4 +1,3 @@
-
 from uuid import uuid4
 
 import pytest
@@ -38,7 +37,6 @@ def inserir_usuario(application_schema, password_hash, ativo=1):
         )
 
     return usuario_id
-
 
 
 def test_buscar_cadastro_por_id_retorna_apenas_campos_publicos(
@@ -83,18 +81,14 @@ def test_buscar_cadastro_por_id_inativo(application_schema, password_hash):
     assert cadastro["ativo"] == 0
 
 
-def test_listar_cadastros_com_filtro_e_paginacao(
-    application_schema, password_hash
-):
+def test_listar_cadastros_com_filtro_e_paginacao(application_schema, password_hash):
     inserir_usuario(application_schema, password_hash, ativo=1)
     inserir_usuario(application_schema, password_hash, ativo=1)
     inserir_usuario(application_schema, password_hash, ativo=0)
 
-
     cadastros = listar_cadastros(limite=10, deslocamento=0)
 
     assert len(cadastros) == 3
-
 
     campos_publicos = {
         "id",
@@ -107,34 +101,22 @@ def test_listar_cadastros_com_filtro_e_paginacao(
     for cadastro in cadastros:
         assert set(cadastro.keys()) == campos_publicos
 
-
     ordenados = sorted(
         cadastros,
         key=lambda cadastro: (cadastro["login"], cadastro["id"]),
     )
     assert cadastros == ordenados
 
-
-    ativos = listar_cadastros(
-        limite=10, deslocamento=0, ativo=1
-    )
+    ativos = listar_cadastros(limite=10, deslocamento=0, ativo=1)
     assert len(ativos) == 2
     assert all(cadastro["ativo"] == 1 for cadastro in ativos)
 
-
-    inativos = listar_cadastros(
-        limite=10, deslocamento=0, ativo=0
-    )
+    inativos = listar_cadastros(limite=10, deslocamento=0, ativo=0)
     assert len(inativos) == 1
     assert inativos[0]["ativo"] == 0
 
-
-    primeira_pagina = listar_cadastros(
-        limite=1, deslocamento=0
-    )
-    segunda_pagina = listar_cadastros(
-        limite=1, deslocamento=1
-    )
+    primeira_pagina = listar_cadastros(limite=1, deslocamento=0)
+    segunda_pagina = listar_cadastros(limite=1, deslocamento=1)
 
     assert len(primeira_pagina) == 1
     assert len(segunda_pagina) == 1

@@ -32,13 +32,17 @@ def test_mysql_select_and_unit_lookup(application_schema, unidade_teste, mysql_u
     with application_schema.connect() as sql:
         assert sql.execute(text("SELECT 1")).scalar_one() == 1
 
-        rows = sql.execute(
-            text(
-                "SELECT id, codigo, nome FROM cadastro__unidades "
-                "WHERE codigo = :codigo"
-            ),
-            {"codigo": unidade_teste["codigo"]},
-        ).mappings().all()
+        rows = (
+            sql.execute(
+                text(
+                    "SELECT id, codigo, nome FROM cadastro__unidades "
+                    "WHERE codigo = :codigo"
+                ),
+                {"codigo": unidade_teste["codigo"]},
+            )
+            .mappings()
+            .all()
+        )
         assert [dict(row) for row in rows] == [
             {
                 "id": unidade_teste["id"],
@@ -47,11 +51,15 @@ def test_mysql_select_and_unit_lookup(application_schema, unidade_teste, mysql_u
             }
         ]
 
-        missing_rows = sql.execute(
-            text(
-                "SELECT id, codigo, nome FROM cadastro__unidades "
-                "WHERE codigo = :codigo"
-            ),
-            {"codigo": "UN-TESTE-AUSENTE"},
-        ).mappings().all()
+        missing_rows = (
+            sql.execute(
+                text(
+                    "SELECT id, codigo, nome FROM cadastro__unidades "
+                    "WHERE codigo = :codigo"
+                ),
+                {"codigo": "UN-TESTE-AUSENTE"},
+            )
+            .mappings()
+            .all()
+        )
         assert missing_rows == []
