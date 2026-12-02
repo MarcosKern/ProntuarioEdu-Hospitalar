@@ -15,17 +15,18 @@ from prontuario_backend.routes.api import router
 from prontuario_backend.routes.contextos_assistenciais import (
     router as contextos_assistenciais_router,
 )
-from prontuario_backend.routes.leitos import router as leitos_router
+from prontuario_backend.routes.medicamentos import router as medicamentos_router
 from prontuario_backend.routes.unidades import router as unidades_router
 from prontuario_backend.views.errors import error_body
 
 
-def create_app():
+def create_app() -> FastAPI:
     settings = get_settings()
     production = settings.app_env == "production"
-    logging.getLogger("prontuario.requests").setLevel(logging.INFO)
-    if not logging.getLogger("prontuario.requests").handlers:
-        logging.getLogger("prontuario.requests").addHandler(logging.StreamHandler())
+    logger = logging.getLogger("prontuario.requests")
+    logger.setLevel(logging.INFO)
+    if not logger.handlers:
+        logger.addHandler(logging.StreamHandler())
     app = FastAPI(**swagger_config(settings))
     enable_bearer_token_input(app)
     app.add_middleware(SecurityMiddleware, settings=settings)
@@ -58,9 +59,9 @@ def create_app():
 
     app.include_router(router)
     if not production:
+        app.include_router(medicamentos_router)
         app.include_router(unidades_router)
         app.include_router(contextos_assistenciais_router)
-        app.include_router(leitos_router)
 
         @app.get("/metrics", include_in_schema=False)
         def metrics():

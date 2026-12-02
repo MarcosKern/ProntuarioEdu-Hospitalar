@@ -11,10 +11,14 @@ FROM cadastro__profissionais
 
 
 def _buscar_por_id(connection, profissional_id):
-    row = connection.execute(
-        text(SELECT_PROFISSIONAL + " WHERE id = :id"),
-        {"id": profissional_id},
-    ).mappings().one_or_none()
+    row = (
+        connection.execute(
+            text(SELECT_PROFISSIONAL + " WHERE id = :id"),
+            {"id": profissional_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
     return dict(row) if row else None
 
 
@@ -29,17 +33,21 @@ def listar_ativos(limite, deslocamento=0):
     _validar_paginacao(limite, deslocamento)
 
     with engine().connect() as connection:
-        rows = connection.execute(
-            text(
-                SELECT_PROFISSIONAL
-                + """
+        rows = (
+            connection.execute(
+                text(
+                    SELECT_PROFISSIONAL
+                    + """
                 WHERE ativo = 1
                 ORDER BY nome, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-            ),
-            {"limite": limite, "deslocamento": deslocamento},
-        ).mappings().all()
+                ),
+                {"limite": limite, "deslocamento": deslocamento},
+            )
+            .mappings()
+            .all()
+        )
     return [dict(row) for row in rows]
 
 
@@ -48,22 +56,23 @@ def listar_ativos_paginados(limite, deslocamento=0):
 
     with engine().connect() as connection, connection.begin():
         total = connection.execute(
-            text(
-                "SELECT COUNT(*) FROM cadastro__profissionais "
-                "WHERE ativo = 1"
-            )
+            text("SELECT COUNT(*) FROM cadastro__profissionais WHERE ativo = 1")
         ).scalar_one()
-        rows = connection.execute(
-            text(
-                SELECT_PROFISSIONAL
-                + """
+        rows = (
+            connection.execute(
+                text(
+                    SELECT_PROFISSIONAL
+                    + """
                 WHERE ativo = 1
                 ORDER BY nome, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-            ),
-            {"limite": limite, "deslocamento": deslocamento},
-        ).mappings().all()
+                ),
+                {"limite": limite, "deslocamento": deslocamento},
+            )
+            .mappings()
+            .all()
+        )
     return [dict(row) for row in rows], total
 
 
@@ -96,9 +105,7 @@ def atualizar(profissional_id, dados):
         return None
     campos = {"nome", "categoria", "conselho", "numero_registro", "uf_registro"}
     if not dados or not set(dados).issubset(campos):
-        raise ValueError(
-            "Atualização deve conter nome, categoria ou dados de registro"
-        )
+        raise ValueError("Atualização deve conter nome, categoria ou dados de registro")
 
     with engine().begin() as connection:
         if _buscar_por_id(connection, profissional_id) is None:
@@ -107,10 +114,7 @@ def atualizar(profissional_id, dados):
         parameters = dict(dados)
         parameters["id"] = profissional_id
         connection.execute(
-            text(
-                "UPDATE cadastro__profissionais "
-                f"SET {assignments} WHERE id = :id"
-            ),
+            text(f"UPDATE cadastro__profissionais SET {assignments} WHERE id = :id"),
             parameters,
         )
         return _buscar_por_id(connection, profissional_id)

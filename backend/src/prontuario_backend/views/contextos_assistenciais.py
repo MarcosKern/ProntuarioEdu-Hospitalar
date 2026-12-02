@@ -26,10 +26,14 @@ class ContextoAssistencialCreate(BaseModel):
 
 
 class ContextoAssistencialPatch(BaseModel):
-    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        hide_input_in_errors=True,
+        json_schema_extra={"minProperties": 1, "examples": [{"nivel_cuidado": None}]},
+    )
 
-    nome: str = Field(default=None, max_length=120)
-    tipo_atendimento: str = Field(default=None, max_length=30)
+    nome: str = Field(default_factory=lambda: None, max_length=120)
+    tipo_atendimento: str = Field(default_factory=lambda: None, max_length=30)
     nivel_cuidado: str | None = Field(default=None, max_length=50)
 
     @model_validator(mode="after")

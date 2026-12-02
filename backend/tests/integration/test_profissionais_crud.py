@@ -85,16 +85,10 @@ def test_desativar_profissional_mantem_vinculo_com_usuario(
 
     assert row["id"] == profissional["id"]
     assert row["ativo"] == 0
-    assert profissional["id"] not in {
-        item["id"] for item in listar_ativos(10)
-    }
+    assert profissional["id"] not in {item["id"] for item in listar_ativos(10)}
     with engine().connect() as connection:
         vinculada = connection.execute(
-            text(
-                "SELECT profissional_id "
-                "FROM cadastro__usuarios "
-                "WHERE id = :id"
-            ),
+            text("SELECT profissional_id FROM cadastro__usuarios WHERE id = :id"),
             {"id": usuario_id},
         ).scalar_one()
     assert vinculada == profissional["id"]

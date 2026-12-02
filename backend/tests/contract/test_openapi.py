@@ -1,11 +1,22 @@
 import json
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy.engine import Engine
 
-from prontuario_backend.config.settings import get_settings
-from prontuario_backend.main import create_app
+CATALOGS = [
+    ("/api/v1/unidades", "Unidades", "Unidade"),
+    ("/api/v1/medicamentos", "Medicamentos", "Medicamento"),
+    (
+        "/api/v1/contextos-assistenciais",
+        "Contextos assistenciais",
+        "ContextoAssistencial",
+    ),
+]
+
+AUTH_OPERATION_ERRORS = {
+    "login": {"400", "401", "415"},
+    "refresh_access": {"400", "401", "422"},
+    "change_password": {"400", "401", "403", "422"},
+}
 
 OPERATIONS = {
     ("/health", "get"): ("check_health", "HealthResponse", 200, None),
@@ -39,28 +50,34 @@ OPERATIONS = {
         204,
         None,
     ),
-    ("/api/v1/unidades/{unidade_id}/leitos", "post"): (
-        "criar_leito",
-        "LeitoResponse",
+    ("/api/v1/medicamentos", "post"): (
+        "criar_medicamento",
+        "MedicamentoResponse",
         201,
         None,
     ),
-    ("/api/v1/unidades/{unidade_id}/leitos", "get"): (
-        "listar_leitos",
-        "PageResponse_LeitoResponse_",
+    ("/api/v1/medicamentos", "get"): (
+        "listar_medicamentos",
+        "PageResponse_MedicamentoResponse_",
         200,
         None,
     ),
-    ("/api/v1/leitos/{id}", "get"): (
-        "buscar_leito",
-        "LeitoResponse",
+    ("/api/v1/medicamentos/{id}", "get"): (
+        "buscar_medicamento",
+        "MedicamentoResponse",
         200,
         None,
     ),
-    ("/api/v1/leitos/{id}", "patch"): (
-        "atualizar_leito",
-        "LeitoResponse",
+    ("/api/v1/medicamentos/{id}", "patch"): (
+        "atualizar_medicamento",
+        "MedicamentoResponse",
         200,
+        None,
+    ),
+    ("/api/v1/medicamentos/{id}", "delete"): (
+        "desativar_medicamento",
+        None,
+        204,
         None,
     ),
     ("/api/v1/contextos-assistenciais", "post"): (
@@ -121,52 +138,114 @@ OPERATIONS = {
 }
 
 
-@pytest.fixture
-def schema(monkeypatch):
-    secret = "isolated-signing-secret-that-must-not-be-in-openapi"
-    monkeypatch.setenv("AUTH_JWT_SECRET", secret)
-    get_settings.cache_clear()
-
-    def forbidden(*args, **kwargs):
-        raise AssertionError("A documentação não pode conectar ao MySQL")
-
-    monkeypatch.setattr(Engine, "connect", forbidden)
-    with TestClient(create_app(), base_url="http://localhost") as client:
-        response = client.get("/openapi.json")
-    assert response.status_code == 200
-    assert secret not in response.text
-    return response.json()
-
-
-def test_openapi_covers_public_operations_success_errors_and_scopes(schema):
+def test_openapi_covers_public_operations(schema):
     actual = {
         (path, method)
         for path, methods in schema["paths"].items()
         for method in methods
     }
     assert actual == set(OPERATIONS)
-    identifiers = []
-    for (path, method), (identifier, response_model, status, scopes) in OPERATIONS.items():
-        operation = schema["paths"][path][method]
-        assert operation["operationId"] == identifier
-        assert operation["summary"] and operation["description"]
-        identifiers.append(identifier)
-        assert operation.get("security") == (
-            [{"OAuth2PasswordBearer": scopes}, {"BearerToken": []}] if scopes else None
-        )
-        success = operation["responses"][str(status)]
-        if response_model:
-            assert success["content"]["application/json"]["schema"]["$ref"].endswith(
-                "/" + response_model
-            )
-        else:
-            assert "content" not in success
-        for status in ("401", "403", "422", "429", "500", "503"):
-            if status in operation["responses"]:
-                assert operation["responses"][status]["content"]["application/json"][
-                    "schema"
-                ]["$ref"].endswith("/ErrorResponse")
+    identifiers = [
+        schema["paths"][path][method]["operationId"] for path, method in actual
+    ]
     assert len(identifiers) == len(set(identifiers))
+    tags = {tag["name"]: tag["description"] for tag in schema["tags"]}
+    assert len(tags) == len(schema["tags"])
+    assert set(tags) == {
+        name
+        for path, method in actual
+        for name in schema["paths"][path][method]["tags"]
+    }
+    assert all(tags.values())
+
+
+@pytest.mark.parametrize("path,method", OPERATIONS)
+def test_operation_documents_success_errors_and_scopes(schema, path, method):
+    identifier, response_model, status, scopes = OPERATIONS[path, method]
+    operation = schema["paths"][path][method]
+    assert operation["operationId"] == identifier
+    assert operation["summary"] and operation["description"]
+    assert operation.get("security") == (
+        [{"OAuth2PasswordBearer": scopes}, {"BearerToken": []}] if scopes else None
+    )
+
+    errors = {"405", "413", "500", "503"}
+    if path.startswith("/api/v1/"):
+        errors.add("429")
+    if scopes:
+        errors.update({"401", "403"})
+    errors.update(AUTH_OPERATION_ERRORS.get(identifier, ()))
+    for prefix, tag, _ in CATALOGS:
+        if path not in (prefix, prefix + "/{id}"):
+            continue
+        assert operation["tags"] == [tag]
+        errors.add("422")
+        if path.endswith("/{id}"):
+            errors.add("404")
+            (parameter,) = operation["parameters"]
+            assert (parameter["name"], parameter["in"]) == ("id", "path")
+            assert parameter["schema"]["format"] == "uuid"
+        if method == "post" and tag in ("Unidades", "Contextos assistenciais"):
+            errors.add("409")
+        break
+
+    responses = operation["responses"]
+    assert set(responses) == {str(status)} | errors
+    success = responses[str(status)]
+    if response_model:
+        assert success["content"]["application/json"]["schema"]["$ref"].endswith(
+            "/" + response_model
+        )
+    else:
+        assert "content" not in success
+
+    for code in errors:
+        response = responses[code]
+        assert response["description"]
+        assert response["content"]["application/json"]["schema"]["$ref"] == (
+            "#/components/schemas/ErrorResponse"
+        )
+    if "429" in errors:
+        assert responses["429"]["headers"]["Retry-After"]["schema"]["type"] == "integer"
+
+
+@pytest.mark.parametrize("path,tag,model", CATALOGS)
+def test_catalog_documents_body_and_pagination(schema, path, tag, model):
+    schemas = schema["components"]["schemas"]
+    collection = schema["paths"][path]
+    for operation, suffix in (
+        (collection["post"], "Create"),
+        (schema["paths"][path + "/{id}"]["patch"], "Patch"),
+    ):
+        assert operation["requestBody"]["content"]["application/json"]["schema"] == {
+            "$ref": f"#/components/schemas/{model}{suffix}"
+        }
+        assert schemas[model + suffix]["examples"]
+    patch_schema = schemas[model + "Patch"]
+    assert patch_schema["minProperties"] == 1
+    assert "default" not in patch_schema["properties"]["nome"]
+
+    response = schemas[model + "Response"]["properties"]
+    assert response["id"]["format"] == "uuid"
+    assert response["criado_em"]["format"] == "date-time"
+    assert response["ativo"]["type"] == "integer"
+
+    listing = collection["get"]
+    page_ref = listing["responses"]["200"]["content"]["application/json"]["schema"]
+    page = schemas[page_ref["$ref"].rsplit("/", 1)[-1]]["properties"]
+    assert page["items"]["items"]["$ref"] == f"#/components/schemas/{model}Response"
+    params = {param["name"]: param for param in listing["parameters"]}
+    for name, default, minimum, maximum in (
+        ("limit", 20, 1, 100),
+        ("offset", 0, 0, 100000),
+    ):
+        assert params[name]["in"] == "query"
+        param_schema = params[name]["schema"]
+        assert (
+            param_schema["default"],
+            param_schema["minimum"],
+            param_schema["maximum"],
+        ) == (default, minimum, maximum)
 
 
 def test_openapi_references_resolve_and_export_preserves_the_contract(schema, tmp_path):
