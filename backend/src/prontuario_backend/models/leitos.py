@@ -98,21 +98,25 @@ def listar_por_unidade_paginada(unidade_id, limite, deslocamento=0):
             ),
             {"unidade_id": unidade_id},
         ).scalar_one()
-        rows = connection.execute(
-            text(
-                SELECT_LEITO
-                + """
+        rows = (
+            connection.execute(
+                text(
+                    SELECT_LEITO
+                    + """
                 WHERE unidade_id = :unidade_id
                 ORDER BY codigo, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-            ),
-            {
-                "unidade_id": unidade_id,
-                "limite": limite,
-                "deslocamento": deslocamento,
-            },
-        ).mappings().all()
+                ),
+                {
+                    "unidade_id": unidade_id,
+                    "limite": limite,
+                    "deslocamento": deslocamento,
+                },
+            )
+            .mappings()
+            .all()
+        )
     return [dict(row) for row in rows], total
 
 
@@ -127,7 +131,7 @@ def _validar_paginacao(limite, deslocamento):
         raise ValueError("Deslocamento da listagem deve ser um inteiro não negativo")
 
 
-def criar(dados):
+def criar(unidade_id, codigo):
     leito_id = str(uuid4())
     with engine().begin() as connection:
         connection.execute(
@@ -137,21 +141,14 @@ def criar(dados):
                 VALUES (:id, :unidade_id, :codigo)
                 """
             ),
-            {
-                "id": leito_id,
-                "unidade_id": dados["unidade_id"],
-                "codigo": dados["codigo"],
-            },
+            {"id": leito_id, "unidade_id": unidade_id, "codigo": codigo},
         )
         return _buscar_por_id(connection, leito_id)
 
 
-def atualizar(leito_id, dados):
+def atualizar_codigo(leito_id, codigo):
     if not isinstance(leito_id, str) or not leito_id:
         return None
-    if not dados or set(dados) != {"codigo"}:
-        raise ValueError("Atualização deve conter somente codigo")
-
     with engine().begin() as connection:
         if _buscar_por_id(connection, leito_id) is None:
             return None
@@ -163,6 +160,6 @@ def atualizar(leito_id, dados):
                 WHERE id = :id
                 """
             ),
-            {"id": leito_id, "codigo": dados["codigo"]},
+            {"id": leito_id, "codigo": codigo},
         )
         return _buscar_por_id(connection, leito_id)

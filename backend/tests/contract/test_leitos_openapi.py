@@ -39,11 +39,9 @@ def test_leitos_routes_and_schemas_are_documented():
     assert create_schema["properties"]["codigo"]["maxLength"] == 30
     assert create_schema["examples"] == [{"codigo": "LEITO-01"}]
     for status in ("404", "409", "422"):
-        assert (
-            create["responses"][status]["content"]["application/json"]["schema"][
-                "$ref"
-            ].endswith("/ErrorResponse")
-        )
+        assert create["responses"][status]["content"]["application/json"]["schema"][
+            "$ref"
+        ].endswith("/ErrorResponse")
     assert create["responses"]["201"]["content"]["application/json"]["schema"][
         "$ref"
     ].endswith("/LeitoResponse")
@@ -54,11 +52,9 @@ def test_leitos_routes_and_schemas_are_documented():
     assert "codigo" in patch_schema["properties"]
     assert "required" not in patch_schema
     for status in ("404", "409", "422"):
-        assert (
-            patch["responses"][status]["content"]["application/json"]["schema"][
-                "$ref"
-            ].endswith("/ErrorResponse")
-        )
+        assert patch["responses"][status]["content"]["application/json"]["schema"][
+            "$ref"
+        ].endswith("/ErrorResponse")
 
     response = schema["components"]["schemas"]["LeitoResponse"]
     assert response["properties"]["id"]["format"] == "uuid"

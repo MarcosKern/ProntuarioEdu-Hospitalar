@@ -13,8 +13,8 @@ from prontuario_backend.views.leitos import (
 from prontuario_backend.views.pagination import PageResponse, PaginationParams
 
 router = APIRouter()
-ERRORS = (405, 413, 415, 422, 500, 503)
-READ_ERRORS = (405, 413, 422, 500, 503)
+ERRORS = (405, 413, 415, 422, 429, 500, 503)
+READ_ERRORS = (405, 413, 422, 429, 500, 503)
 NOT_FOUND_ERRORS = (404, *READ_ERRORS)
 CREATE_RESPONSES = {
     **{status: ERROR_RESPONSES[status] for status in ERRORS},

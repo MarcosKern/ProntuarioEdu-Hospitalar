@@ -11,6 +11,10 @@ CATALOGS = [
         "ContextoAssistencial",
     ),
 ]
+LEITO_PATHS = {
+    "/api/v1/unidades/{unidade_id}/leitos",
+    "/api/v1/leitos/{id}",
+}
 
 AUTH_OPERATION_ERRORS = {
     "login": {"400", "401", "415"},
@@ -212,6 +216,17 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         if method == "post" and tag in ("Unidades", "Contextos assistenciais"):
             errors.add("409")
         break
+    if path in LEITO_PATHS:
+        assert operation["tags"] == ["Leitos"]
+        errors.add("404")
+        errors.add("422")
+        parameter = next(
+            item for item in operation["parameters"] if item["in"] == "path"
+        )
+        assert parameter["schema"]["format"] == "uuid"
+        if method in ("post", "patch"):
+            errors.add("415")
+            errors.add("409")
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
