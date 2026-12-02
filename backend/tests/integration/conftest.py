@@ -49,6 +49,61 @@ def unidades(application_schema):
 
 
 @pytest.fixture
+def profissionais(application_schema):
+    rows = [
+        {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nome": "Ana",
+            "categoria": "enfermeiro",
+            "conselho": "COREN",
+            "numero_registro": "12345",
+            "uf_registro": "SP",
+            "ativo": 1,
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nome": "Ana",
+            "categoria": "medico",
+            "conselho": "CRM",
+            "numero_registro": "98765",
+            "uf_registro": "RJ",
+            "ativo": 1,
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nome": "Bruno",
+            "categoria": "tecnico_enfermagem",
+            "conselho": None,
+            "numero_registro": None,
+            "uf_registro": None,
+            "ativo": 1,
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000104",
+            "nome": "Zelda",
+            "categoria": "medico",
+            "conselho": "CRM",
+            "numero_registro": "11111",
+            "uf_registro": "MG",
+            "ativo": 0,
+        },
+    ]
+    with application_schema.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO cadastro__profissionais
+                    (id, nome, categoria, conselho, numero_registro, uf_registro, ativo)
+                VALUES
+                    (:id, :nome, :categoria, :conselho, :numero_registro, :uf_registro, :ativo)
+                """
+            ),
+            rows,
+        )
+    return rows
+
+
+@pytest.fixture
 def leitos(application_schema, unidades):
     backend = Path(__file__).resolve().parents[2]
     source = (backend / "docs/database/prontuarioedu_mysql.sql").read_text()
