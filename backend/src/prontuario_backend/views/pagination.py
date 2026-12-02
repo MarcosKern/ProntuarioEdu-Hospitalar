@@ -1,4 +1,4 @@
-"""Contratos para futuras listagens; não executam SQL nem criam endpoints."""
+"""Contratos HTTP de entrada e saída para listagens paginadas."""
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 

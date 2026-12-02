@@ -2,6 +2,10 @@
 
 As Views Pydantic descrevem os dados aceitos e os campos públicos das respostas. Rotas usam esses contratos para validar chamadas e gerar OpenAPI; Controllers coordenam a operação e Models consultam o MySQL. A validação acontece antes de executar a lógica da operação. Autenticação e autorização continuam obrigatórias nas rotas protegidas.
 
+## Onde consultar o OpenAPI
+
+Em desenvolvimento e testes, abra `/docs` para usar o Swagger ou `/openapi.json` para ler o contrato gerado pelo FastAPI. O guia de execução explica [como autenticar e fazer uma chamada](../README.md#5-abrir-e-usar-o-swagger). As rotas de Unidades, Contextos assistenciais, Medicamentos e Leitos ficam desabilitadas em produção. Pacientes têm Model de persistência e ainda não possuem rotas HTTP.
+
 ## Entradas da autenticação
 
 | Contrato | Campos e limites |
@@ -42,7 +46,8 @@ Erros de validação não incluem os valores recebidos. Detalhes HTTP que não s
 | Formulário/requisição inválida | 400 | `http_400` |
 | Credencial, token ou sessão inválida | 401 | `http_401` |
 | Escopo/permissão insuficiente | 403 | `http_403` |
-| Rota inexistente / método não aceito | 404 / 405 | `http_404` / `http_405` |
+| Recurso ou rota inexistente / método não aceito | 404 / 405 | `http_404` / `http_405` |
+| Código já cadastrado para unidades ou contextos | 409 | `http_409` |
 | Corpo acima do limite | 413 | `body_too_large` |
 | Tipo de conteúdo não aceito | 415 | `http_415` |
 | Validação JSON/query | 422 | `validation_error` |
@@ -53,9 +58,9 @@ Erros de validação não incluem os valores recebidos. Detalhes HTTP que não s
 
 As respostas processadas pelo middleware incluem `Cache-Control: no-store`. Headers de protocolo são preservados, como `WWW-Authenticate`, `Allow` e `Retry-After`. O envelope é da aplicação: uma rejeição anterior às rotas, pelo gateway, validação do host ou CORS, pode usar a resposta própria dessa camada.
 
-## Paginação para futuras listagens
+## Paginação das listagens
 
-O contrato reutilizável está em [`views/pagination.py`](../src/prontuario_backend/views/pagination.py). Os endpoints atuais de identidade/saúde retornam objetos individuais; futuras listagens deverão adotar essa política.
+O contrato reutilizável está em [`views/pagination.py`](../src/prontuario_backend/views/pagination.py) e já é usado pelas listagens de Unidades, Contextos assistenciais e Medicamentos. Os endpoints de identidade/saúde retornam objetos individuais.
 
 | Parâmetro de query | Regra |
 | --- | --- |
@@ -64,7 +69,7 @@ O contrato reutilizável está em [`views/pagination.py`](../src/prontuario_back
 
 Valores fora dos limites recebem 422. A quantidade por página e o teto de offset limitam o custo das consultas; pesquisas muito profundas devem ser reduzidas por filtros do fluxo. Novos filtros devem ser declarados no DTO de query da listagem, que pode estender `PaginationParams`; parâmetros desconhecidos não são ignorados.
 
-Use `Annotated[PaginationParams, Query()]` na entrada e `PageResponse[ItemResponse]` como `response_model`. `ItemResponse` deve ser a View dos campos públicos do recurso, não um dicionário livre nem uma entidade ORM. O parâmetro de tipo indica quais campos cada item pode conter. A listagem de unidades é a primeira aplicação desse contrato.
+Use `Annotated[PaginationParams, Query()]` na entrada e `PageResponse[ItemResponse]` como `response_model`. `ItemResponse` deve ser a View dos campos públicos do recurso, não um dicionário livre nem uma entidade ORM. O parâmetro de tipo indica quais campos cada item pode conter.
 
 O JSON paginado contém:
 
@@ -76,11 +81,15 @@ O JSON paginado contém:
 
 Não calcule `total` sobre dados de outros usuários ou organizações. Página vazia, inclusive com offset além do total, é sucesso 200 com `items=[]`. O contrato recusa total negativo, mais itens que o limite e itens posicionados além do total informado.
 
-## Unidades
+## Catálogos
 
-As rotas abaixo são habilitadas em desenvolvimento e testes. Não exigem autenticação nesta etapa; a integração com a autenticação pertence à Prioridade 5.
+Os três catálogos ficam disponíveis em desenvolvimento e testes. A integração com autenticação e autorização pertence à Prioridade 5. As tabelas abaixo detalham os erros específicos de cada operação. O OpenAPI também documenta `405`, `413`, `429`, `500` e `503` no envelope compartilhado. A resposta `429` inclui `Retry-After` em segundos.
 
-| Método e caminho | Entrada | Sucesso | Respostas de erro documentadas |
+Em todos os catálogos, PATCH requer ao menos um campo. Campos omitidos preservam o valor anterior. Envie `null` somente para limpar campos anuláveis.
+
+### Unidades
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
 | --- | --- | --- | --- |
 | `POST /api/v1/unidades` | JSON `codigo` (até 30), `nome` (até 120), `tipo` (até 40); campos extras recusados | 201, objeto criado | 409 código duplicado; 422 entrada inválida |
 | `GET /api/v1/unidades` | Query `limit` e `offset` | 200, página de unidades ativas | 422 paginação inválida |
@@ -88,7 +97,7 @@ As rotas abaixo são habilitadas em desenvolvimento e testes. Não exigem autent
 | `PATCH /api/v1/unidades/{id}` | JSON parcial com `nome` e/ou `tipo`; campos extras recusados | 200, objeto atualizado | 404 não encontrada; 422 entrada inválida |
 | `DELETE /api/v1/unidades/{id}` | `id` UUID | 204, sem corpo; mantém o registro com `ativo=0` | 404 não encontrada; 422 UUID inválido |
 
-Exemplo de criação:
+Payload de criação de uma unidade fictícia.
 
 ```json
 {"codigo":"UN-TESTE-01","nome":"Unidade Escola","tipo":"ensino"}
@@ -115,11 +124,29 @@ Exemplo de criação:
 
 O código é único apenas dentro da unidade. A listagem usa os mesmos filtros para contagem e itens, ordena por `codigo, id` e não altera a situação do leito. PATCH preserva `id`, `unidade_id` e `situacao`.
 
-## Contextos assistenciais
+### Medicamentos
 
-As rotas abaixo são habilitadas em desenvolvimento e testes. Não exigem autenticação nesta etapa; a integração com a autenticação pertence à Prioridade 5.
+| Método e caminho | Entrada | Sucesso | Erros específicos |
+| --- | --- | --- | --- |
+| `POST /api/v1/medicamentos` | JSON com `nome` obrigatório (até 160); demais campos opcionais | 201, objeto criado | 422 entrada inválida |
+| `GET /api/v1/medicamentos` | Query `limit`, `offset` e `nome` opcional | 200, página de medicamentos ativos | 422 paginação inválida |
+| `GET /api/v1/medicamentos/{id}` | `id` UUID | 200, objeto consultado | 404 não encontrado; 422 UUID inválido |
+| `PATCH /api/v1/medicamentos/{id}` | JSON parcial com os campos permitidos | 200, objeto atualizado | 404 não encontrado; 422 entrada inválida |
+| `DELETE /api/v1/medicamentos/{id}` | `id` UUID | 204, sem corpo; mantém o registro com `ativo=0` | 404 não encontrado; 422 UUID inválido |
 
-| Método e caminho | Entrada | Sucesso | Respostas de erro documentadas |
+O POST aceita `principio_ativo` e `nome_comercial` até 160 caracteres, `forma_farmaceutica` até 80 e `descricao` textual; esses mesmos campos podem ser enviados no PATCH. `nome` não aceita `null` no PATCH, enquanto os campos opcionais podem ser explicitamente limpos com `null`. Campos desconhecidos são recusados. Nomes iguais são permitidos.
+
+Payload de criação de um medicamento fictício.
+
+```json
+{"nome":"Medicamento de demonstração","forma_farmaceutica":"comprimido"}
+```
+
+A listagem inclui somente registros ativos e usa a ordem `nome, id`. O filtro `nome` busca uma substring literal, inclusive para `%`, `_` e `!`. Mantém os espaços recebidos e usa o mesmo filtro na contagem e nos itens. A [ADR 0011](../../docs/adr/0011-catalogo-medicamentos.md) detalha a decisão.
+
+### Contextos assistenciais
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
 | --- | --- | --- | --- |
 | `POST /api/v1/contextos-assistenciais` | JSON `codigo` (até 45), `nome` (até 120), `tipo_atendimento` (até 30) e `nivel_cuidado` opcional (até 50); campos extras recusados | 201, objeto criado | 409 código duplicado; 422 entrada inválida |
 | `GET /api/v1/contextos-assistenciais` | Query `limit` e `offset` | 200, página de contextos ativos | 422 paginação inválida |
@@ -127,7 +154,7 @@ As rotas abaixo são habilitadas em desenvolvimento e testes. Não exigem autent
 | `PATCH /api/v1/contextos-assistenciais/{id}` | JSON parcial com `nome`, `tipo_atendimento` e/ou `nivel_cuidado`; campos extras recusados | 200, objeto atualizado | 404 não encontrado; 422 entrada inválida |
 | `DELETE /api/v1/contextos-assistenciais/{id}` | `id` UUID | 204, sem corpo; mantém o registro com `ativo=0` | 404 não encontrado; 422 UUID inválido |
 
-Exemplo de criação:
+Payload de criação de um contexto fictício.
 
 ```json
 {"codigo":"CTX-TESTE-01","nome":"Consulta simulada","tipo_atendimento":"consulta"}
@@ -137,4 +164,4 @@ O código é único. A listagem conta e retorna somente contextos ativos, ordena
 
 ## Testes e acompanhamento
 
-Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, com rotas temporárias exclusivas dos testes para paginação; não abrem banco nem criam dados na aplicação. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).
+Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, e cobrem os schemas gerados, as respostas documentadas e a validação HTTP. A geração do OpenAPI é verificada sem acesso ao banco. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).
