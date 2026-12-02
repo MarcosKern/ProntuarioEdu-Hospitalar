@@ -19,6 +19,7 @@ Para executar o projeto, comece no [roteiro único do backend](../backend/README
 | Clientes ainda em desenvolvimento | [Desktop](../desktop/README.md) e [Web](../web/README.md) |
 | Motivos e aprovações das decisões | [ADRs](adr/README.md) |
 | Revisão, permissões e merge | [Governança](repository-governance.md) |
+| Varrer a main e aplicar os padrões do projeto | [Skill de padronização](../.agents/skills/padronizacao/SKILL.md) |
 
 ## Histórico
 

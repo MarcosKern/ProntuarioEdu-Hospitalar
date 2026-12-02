@@ -149,8 +149,12 @@ def test_delete_medicamento_returns_204_and_preserves_inactive_row(
     assert deleted.content == b""
     assert missing.status_code == 404
     with medicamentos_schema.connect() as connection:
-        row = connection.execute(
-            text("SELECT id, ativo FROM assistencial__medicamentos WHERE id = :id"),
-            {"id": medicamento_id},
-        ).mappings().one()
+        row = (
+            connection.execute(
+                text("SELECT id, ativo FROM assistencial__medicamentos WHERE id = :id"),
+                {"id": medicamento_id},
+            )
+            .mappings()
+            .one()
+        )
     assert row == {"id": medicamento_id, "ativo": 0}

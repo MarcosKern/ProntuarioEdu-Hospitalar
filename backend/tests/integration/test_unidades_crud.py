@@ -57,9 +57,9 @@ def test_atualizar_unidade_preserva_id_e_codigo(unidades):
 
 
 def test_atualizar_unidade_inexistente(unidades):
-    assert atualizar(
-        str(uuid4()), {"nome": "Inexistente", "tipo": "hospitalar"}
-    ) is None
+    assert (
+        atualizar(str(uuid4()), {"nome": "Inexistente", "tipo": "hospitalar"}) is None
+    )
 
 
 def test_desativar_unidade_mantem_registro_e_oculta_da_listagem(unidades):

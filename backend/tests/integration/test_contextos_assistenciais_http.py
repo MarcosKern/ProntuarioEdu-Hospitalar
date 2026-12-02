@@ -31,10 +31,7 @@ def test_post_contexto_assistencial_cria_e_rejeita_codigo_duplicado(
         )
 
     assert invalid.status_code == 422
-    assert (
-        ErrorResponse.model_validate(invalid.json()).error.code
-        == "validation_error"
-    )
+    assert ErrorResponse.model_validate(invalid.json()).error.code == "validation_error"
     assert created.status_code == 201
     assert created.json()["codigo"] == payload["codigo"]
     assert created.json()["nome"] == payload["nome"]
@@ -72,12 +69,7 @@ def test_get_contextos_assistenciais_paginates_and_omits_inactive(
             params={"nome": "Alfa"},
         )
 
-    assert (
-        first.status_code
-        == second.status_code
-        == empty.status_code
-        == 200
-    )
+    assert first.status_code == second.status_code == empty.status_code == 200
     assert invalid_pagination.status_code == unexpected_filter.status_code == 422
     assert (
         ErrorResponse.model_validate(invalid_pagination.json()).error.code
@@ -92,12 +84,10 @@ def test_get_contextos_assistenciais_paginates_and_omits_inactive(
     assert second.json()["items"][0]["nome"] == "Alfa"
     assert empty.json()["items"] == []
     assert all(
-        item["ativo"] == 1
-        for item in first.json()["items"] + second.json()["items"]
+        item["ativo"] == 1 for item in first.json()["items"] + second.json()["items"]
     )
     assert contextos_assistenciais[3]["id"] not in {
-        item["id"]
-        for item in first.json()["items"] + second.json()["items"]
+        item["id"] for item in first.json()["items"] + second.json()["items"]
     }
 
 
@@ -108,12 +98,8 @@ def test_get_contexto_assistencial_by_id_returns_not_found(
         found = client.get(
             f"/api/v1/contextos-assistenciais/{contextos_assistenciais[0]['id']}"
         )
-        missing = client.get(
-            f"/api/v1/contextos-assistenciais/{uuid4()}"
-        )
-        invalid_uuid = client.get(
-            "/api/v1/contextos-assistenciais/not-a-uuid"
-        )
+        missing = client.get(f"/api/v1/contextos-assistenciais/{uuid4()}")
+        invalid_uuid = client.get("/api/v1/contextos-assistenciais/not-a-uuid")
 
     assert found.status_code == 200
     assert found.json()["id"] == contextos_assistenciais[0]["id"]
@@ -123,10 +109,7 @@ def test_get_contexto_assistencial_by_id_returns_not_found(
         ErrorResponse.model_validate(invalid_uuid.json()).error.code
         == "validation_error"
     )
-    assert (
-        ErrorResponse.model_validate(missing.json()).error.code
-        == "http_404"
-    )
+    assert ErrorResponse.model_validate(missing.json()).error.code == "http_404"
 
 
 def test_patch_contexto_assistencial_updates_and_clears_nivel(
@@ -178,34 +161,29 @@ def test_delete_contexto_assistencial_returns_empty_204(
 ):
     contexto_id = contextos_assistenciais[0]["id"]
     with TestClient(create_app(), base_url="http://localhost") as client:
-        response = client.delete(
-            f"/api/v1/contextos-assistenciais/{contexto_id}"
-        )
-        missing = client.delete(
-            f"/api/v1/contextos-assistenciais/{uuid4()}"
-        )
-        invalid_uuid = client.delete(
-            "/api/v1/contextos-assistenciais/not-a-uuid"
-        )
+        response = client.delete(f"/api/v1/contextos-assistenciais/{contexto_id}")
+        missing = client.delete(f"/api/v1/contextos-assistenciais/{uuid4()}")
+        invalid_uuid = client.delete("/api/v1/contextos-assistenciais/not-a-uuid")
 
     assert response.status_code == 204
     assert response.content == b""
     assert missing.status_code == 404
     assert invalid_uuid.status_code == 422
-    assert (
-        ErrorResponse.model_validate(missing.json()).error.code
-        == "http_404"
-    )
+    assert ErrorResponse.model_validate(missing.json()).error.code == "http_404"
     assert (
         ErrorResponse.model_validate(invalid_uuid.json()).error.code
         == "validation_error"
     )
     with application_schema.connect() as connection:
-        row = connection.execute(
-            text(
-                "SELECT id, ativo FROM assistencial__contextos_assistenciais "
-                "WHERE id = :id"
-            ),
-            {"id": contexto_id},
-        ).mappings().one()
+        row = (
+            connection.execute(
+                text(
+                    "SELECT id, ativo FROM assistencial__contextos_assistenciais "
+                    "WHERE id = :id"
+                ),
+                {"id": contexto_id},
+            )
+            .mappings()
+            .one()
+        )
     assert row == {"id": contexto_id, "ativo": 0}

@@ -21,20 +21,20 @@ from prontuario_backend.views.auth import (
     SessionResponse,
     TokenResponse,
 )
-from prontuario_backend.views.errors import ERROR_RESPONSES
+from prontuario_backend.views.errors import (
+    API_ERRORS,
+    PROTECTED_API_ERRORS,
+    documented_errors,
+)
 from prontuario_backend.views.health import HealthResponse
 
 router = APIRouter()
-AUTH_ERRORS = {
-    status: ERROR_RESPONSES[status]
-    for status in (400, 401, 403, 405, 413, 415, 422, 429, 500, 503)
-}
 router.add_api_route(
     "/api/v1/auth/token",
     token_endpoint,
     methods=["POST"],
     response_model=TokenResponse,
-    responses=AUTH_ERRORS,
+    responses=API_ERRORS | documented_errors(400, 401, 415),
     tags=["Autenticação"],
     summary="Entrar com usuário e senha",
     operation_id="login",
@@ -59,7 +59,7 @@ router.add_api_route(
     summary="Verificar a saúde da API e do MySQL",
     operation_id="check_health",
     description="Executa uma consulta SQL de verificação. Não retorna registros do domínio.",
-    responses={status: ERROR_RESPONSES[status] for status in (405, 413, 500, 503)},
+    responses=documented_errors(405, 413, 500, 503),
 )
 
 
@@ -72,10 +72,7 @@ router.add_api_route(
     summary="Consultar a identidade autenticada",
     operation_id="get_current_identity",
     description="Valida o JWT e a sessão no MySQL. Exige Bearer e o escopo identity:read.",
-    responses={
-        status: ERROR_RESPONSES[status]
-        for status in (401, 403, 405, 413, 429, 500, 503)
-    },
+    responses=PROTECTED_API_ERRORS,
 )
 def identity(
     user: Annotated[
@@ -96,10 +93,7 @@ def identity(
         "refresh_required indica proximidade da expiração; use POST /api/v1/auth/refresh. "
         "Sessões encerradas e usuários desativados são recusados imediatamente."
     ),
-    responses={
-        status: ERROR_RESPONSES[status]
-        for status in (401, 403, 405, 413, 429, 500, 503)
-    },
+    responses=PROTECTED_API_ERRORS,
 )
 def validate_session(
     user: Annotated[
@@ -119,10 +113,7 @@ def validate_session(
         "Exige identity:read e admin:access, usuário ativo e perfil ADMINISTRADOR "
         "com USUARIO_GERENCIAR no banco do ProntuarioEdu. Não concede acesso a prontuários."
     ),
-    responses={
-        status: ERROR_RESPONSES[status]
-        for status in (401, 403, 405, 413, 429, 500, 503)
-    },
+    responses=PROTECTED_API_ERRORS,
 )
 def admin_identity(
     admin: Annotated[AdministratorResponse, Depends(require_system_admin)],
@@ -134,7 +125,7 @@ def admin_identity(
     "/api/v1/auth/refresh",
     response_model=TokenResponse,
     tags=["Autenticação"],
-    responses=AUTH_ERRORS,
+    responses=API_ERRORS | documented_errors(400, 401, 422),
     summary="Renovar o acesso e rotacionar o refresh token",
     operation_id="refresh_access",
     description=(
@@ -150,7 +141,7 @@ def refresh(payload: RefreshRequest):
     "/api/v1/auth/logout",
     status_code=204,
     tags=["Autenticação"],
-    responses=AUTH_ERRORS,
+    responses=PROTECTED_API_ERRORS,
     summary="Encerrar a sessão",
     operation_id="logout",
     description=(
@@ -171,7 +162,7 @@ def end_session(
     "/api/v1/auth/password",
     status_code=204,
     tags=["Autenticação"],
-    responses=AUTH_ERRORS,
+    responses=PROTECTED_API_ERRORS | documented_errors(400, 422),
     summary="Trocar senha e encerrar todas as sessões",
     operation_id="change_password",
     description=(
