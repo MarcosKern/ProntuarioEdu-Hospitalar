@@ -130,3 +130,94 @@ def medicamentos_schema(mysql_url):
     finally:
         with db.begin() as connection:
             connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+
+
+@pytest.fixture
+def turmas(application_schema):
+    backend = Path(__file__).resolve().parents[2]
+    source = (backend / "docs/database/prontuarioedu_mysql.sql").read_text()
+    table = "cadastro__turmas"
+    ddl = re.search(r"CREATE TABLE `" + table + r"` \(.*?;", source, re.S)
+    assert ddl
+
+    professor_id = "00000000-0000-0000-0000-000000000101"
+    professor_sem_turma_id = "00000000-0000-0000-0000-000000000102"
+    rows = [
+        {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "codigo": "TURMA-ALFA-3",
+            "nome": "Alfa",
+            "professor_id": professor_id,
+            "periodo": "2026.1",
+            "status": "ativa",
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "codigo": "TURMA-ALFA-1",
+            "nome": "Alfa",
+            "professor_id": professor_id,
+            "periodo": "2026.1",
+            "status": "ativa",
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "codigo": "TURMA-BRAVO",
+            "nome": "Bravo",
+            "professor_id": professor_id,
+            "periodo": "2026.2",
+            "status": "ativa",
+        },
+    ]
+
+    try:
+        with application_schema.begin() as connection:
+            connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+            connection.execute(text(ddl.group()))
+            for match in re.finditer(r"ALTER TABLE `([^`]+)`[^;]+;", source):
+                if match[1] == table:
+                    connection.execute(text(match.group()))
+
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO cadastro__usuarios
+                        (id, nome, login, hash_senha, provedor, ativo)
+                    VALUES
+                        (:id, :nome, :login, :hash_senha, 'local', 1)
+                    """
+                ),
+                [
+                    {
+                        "id": professor_id,
+                        "nome": "Professor de Turma",
+                        "login": "professor_turma",
+                        "hash_senha": "scrypt$fake$for$fixture",
+                    },
+                    {
+                        "id": professor_sem_turma_id,
+                        "nome": "Professor sem Turma",
+                        "login": "professor_sem_turma",
+                        "hash_senha": "scrypt$fake$for$fixture",
+                    },
+                ],
+            )
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO cadastro__turmas
+                        (id, codigo, nome, professor_id, periodo, status)
+                    VALUES
+                        (:id, :codigo, :nome, :professor_id, :periodo, :status)
+                    """
+                ),
+                rows,
+            )
+
+        yield {
+            "professor_id": professor_id,
+            "professor_sem_turma_id": professor_sem_turma_id,
+            "turmas": rows,
+        }
+    finally:
+        with application_schema.begin() as connection:
+            connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
