@@ -133,8 +133,8 @@ def test_listar_ativos_paginados_filtra_e_conta_resultados(application_schema):
 
 def test_listar_ativos_ordena_por_nome_e_id_e_aplica_paginacao(application_schema):
     with engine().begin() as connection:
-        alfa_1 = "00000000-0000-0000-0000-000000000001"
-        alfa_2 = "00000000-0000-0000-0000-000000000002"
+        alfa_1 = "00000000-0000-0000-0000-000000000002"
+        alfa_2 = "00000000-0000-0000-0000-000000000001"
         bravo = inserir_profissional(connection, "Bravo")
         inativo = inserir_profissional(connection, "Zeta", ativo=0)
         for profissional_id, nome in ((alfa_1, "Alfa"), (alfa_2, "Alfa")):
@@ -151,7 +151,7 @@ def test_listar_ativos_ordena_por_nome_e_id_e_aplica_paginacao(application_schem
         primeira = listar_ativos(2)
         segunda = listar_ativos(2, 2)
 
-        assert [item["id"] for item in primeira] == [alfa_1, alfa_2]
+        assert [item["id"] for item in primeira] == [alfa_2, alfa_1]
         assert all(item["nome"] == "Alfa" for item in primeira)
         assert [item["nome"] for item in segunda] == ["Bravo"]
         assert all(item["id"] != inativo for item in listar_ativos(100))
