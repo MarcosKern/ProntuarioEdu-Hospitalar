@@ -12,6 +12,7 @@ from prontuario_backend.config.http import SecurityMiddleware
 from prontuario_backend.config.settings import get_settings
 from prontuario_backend.config.swagger import enable_bearer_token_input, swagger_config
 from prontuario_backend.routes.api import router
+from prontuario_backend.routes.atendimentos import router as atendimentos_router
 from prontuario_backend.routes.contextos_assistenciais import (
     router as contextos_assistenciais_router,
 )
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
 
     app.include_router(router)
     if not production:
+        app.include_router(atendimentos_router)
         app.include_router(medicamentos_router)
         app.include_router(unidades_router)
         app.include_router(contextos_assistenciais_router)

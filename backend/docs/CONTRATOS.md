@@ -143,6 +143,23 @@ Payload de criação de um contexto fictício.
 
 O código é único. A listagem conta e retorna somente contextos ativos, ordenados por `nome, id`. PATCH preserva `id` e `codigo`; `nivel_cuidado` aceita `null` explícito para limpar o campo.
 
+### Atendimentos
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
+| --- | --- | --- | --- |
+| `POST /api/v1/pacientes/{paciente_id}/atendimentos` | `paciente_id` UUID; JSON `unidade_id` UUID, `tipo_atendimento` até 30 e `admissao_em` ISO 8601 com fuso; campos extras recusados | 201, atendimento criado | 404 paciente ou unidade ausente; 422 entrada inválida; 503 autor local indisponível |
+| `GET /api/v1/pacientes/{paciente_id}/atendimentos` | `paciente_id` UUID; query `limit`, `offset`, `tipo_atendimento` e `status` opcionais | 200, página de episódios | 404 paciente ausente; 422 filtros inválidos |
+| `GET /api/v1/atendimentos/{id}` | `id` UUID | 200, atendimento consultado | 404 não encontrado; 422 UUID inválido |
+| `PATCH /api/v1/atendimentos/{id}` | JSON apenas com `diagnostico_resumo`, texto ou `null`; campos extras recusados | 200, atendimento atualizado | 404 não encontrado; 422 entrada inválida |
+
+Exemplo de abertura de atendimento.
+
+```json
+{"unidade_id":"fcf58226-0d94-4ba3-9b82-074890cc648e","tipo_atendimento":"consulta","admissao_em":"2026-11-18T09:00:00-03:00"}
+```
+
+As rotas de atendimento estão disponíveis somente em desenvolvimento e testes. O autor é um usuário ativo com login `atendimento-teste`, preparado pela fixture local; a API não recebe `criado_por_usuario_id`. A admissão é normalizada para UTC no banco.
+
 ## Testes e acompanhamento
 
 Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, e cobrem os schemas gerados, as respostas documentadas e a validação HTTP. A geração do OpenAPI é verificada sem acesso ao banco. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).
