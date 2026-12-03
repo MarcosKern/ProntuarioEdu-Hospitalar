@@ -36,6 +36,10 @@ def swagger_config(settings: Settings):
                 "name": "Medicamentos",
                 "description": "Cadastro e consulta do catálogo de medicamentos.",
             },
+            {
+                "name": "Leitos",
+                "description": "Cadastro e consulta de leitos por unidade.",
+            },
         ],
         "swagger_ui_parameters": {
             "persistAuthorization": False,
