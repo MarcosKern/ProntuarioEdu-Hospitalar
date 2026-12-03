@@ -3,10 +3,9 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from tests.schema import create_domain_tables
 
 from prontuario_backend.main import create_app
-from prontuario_backend.views.errors import ErrorResponse
-from tests.schema import create_domain_tables
 
 
 @pytest.fixture
@@ -146,15 +145,9 @@ def test_create_list_get_patch_and_patient_separation(atendimentos_schema):
             f"/api/v1/pacientes/{fixture['patient_a']}/atendimentos",
             json=payload | {"unidade_id": str(uuid4())},
         )
-        list_a = client.get(
-            f"/api/v1/pacientes/{fixture['patient_a']}/atendimentos"
-        )
-        list_b = client.get(
-            f"/api/v1/pacientes/{fixture['patient_b']}/atendimentos"
-        )
-        found = client.get(
-            f"/api/v1/atendimentos/{created_a.json()['id']}"
-        )
+        list_a = client.get(f"/api/v1/pacientes/{fixture['patient_a']}/atendimentos")
+        list_b = client.get(f"/api/v1/pacientes/{fixture['patient_b']}/atendimentos")
+        found = client.get(f"/api/v1/atendimentos/{created_a.json()['id']}")
         updated = client.patch(
             f"/api/v1/atendimentos/{created_a.json()['id']}",
             json={"diagnostico_resumo": "Resumo corrigido"},

@@ -36,6 +36,10 @@ def swagger_config(settings: Settings):
                 "name": "Medicamentos",
                 "description": "Cadastro e consulta do catálogo de medicamentos.",
             },
+            {
+                "name": "Atendimentos",
+                "description": "Abertura e consulta de episódios fictícios de atendimento.",
+            },
         ],
         "swagger_ui_parameters": {
             "persistAuthorization": False,

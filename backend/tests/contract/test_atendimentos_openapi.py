@@ -10,9 +10,7 @@ def test_atendimentos_schemas_and_routes(schema):
         "/api/v1/atendimentos/{atendimento_id}",
     }.issubset(schema["paths"])
 
-    patient_routes = schema["paths"][
-        "/api/v1/pacientes/{paciente_id}/atendimentos"
-    ]
+    patient_routes = schema["paths"]["/api/v1/pacientes/{paciente_id}/atendimentos"]
     assert set(patient_routes) >= {"get", "post"}
 
     attendance_routes = schema["paths"]["/api/v1/atendimentos/{atendimento_id}"]
