@@ -16,6 +16,14 @@ def _utc_naive(value: datetime) -> datetime:
     return value.astimezone(UTC).replace(tzinfo=None)
 
 
+def _como_utc(value):
+    if not isinstance(value, datetime):
+        return value
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
 def buscar_paciente_ficticio(paciente_id):
     if not isinstance(paciente_id, str) or not paciente_id:
         return None
@@ -84,7 +92,20 @@ def _buscar_por_id(connection, atendimento_id, paciente_id=None):
         parameters["paciente_id"] = paciente_id
     row = (
         connection.execute(
-            text(SELECT_ATENDIMENTO + " WHERE id = :id" + filtro_paciente),
+            text(
+                SELECT_ATENDIMENTO
+                + """
+                WHERE id = :id
+                  AND EXISTS (
+                      SELECT 1
+                      FROM cadastro__pacientes
+                      WHERE cadastro__pacientes.id = cadastro__atendimentos.paciente_id
+                        AND cadastro__pacientes.ficticio = 1
+                        AND cadastro__pacientes.ativo = 1
+                  )
+                """
+                + filtro_paciente
+            ),
             parameters,
         )
         .mappings()
@@ -93,9 +114,7 @@ def _buscar_por_id(connection, atendimento_id, paciente_id=None):
     if row is None:
         return None
     result = dict(row)
-    admissao_em = result.get("admissao_em")
-    if isinstance(admissao_em, datetime):
-        result["admissao_em"] = admissao_em.replace(tzinfo=UTC)
+    result["admissao_em"] = _como_utc(result.get("admissao_em"))
     return result
 
 
@@ -161,7 +180,12 @@ def listar(paciente_id, limite, deslocamento, tipo_atendimento=None, status=None
             .mappings()
             .all()
         )
-    return [dict(row) for row in rows], total
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["admissao_em"] = _como_utc(item.get("admissao_em"))
+        items.append(item)
+    return items, total
 
 
 def buscar_por_id(atendimento_id):
@@ -181,6 +205,13 @@ def atualizar(atendimento_id, dados):
                 UPDATE cadastro__atendimentos
                 SET diagnostico_resumo = :diagnostico_resumo
                 WHERE id = :id
+                  AND EXISTS (
+                      SELECT 1
+                      FROM cadastro__pacientes
+                      WHERE cadastro__pacientes.id = cadastro__atendimentos.paciente_id
+                        AND cadastro__pacientes.ficticio = 1
+                        AND cadastro__pacientes.ativo = 1
+                  )
                 """
             ),
             {
