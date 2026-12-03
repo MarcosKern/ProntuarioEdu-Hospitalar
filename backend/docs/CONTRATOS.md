@@ -4,7 +4,7 @@ As Views Pydantic descrevem os dados aceitos e os campos públicos das respostas
 
 ## Onde consultar o OpenAPI
 
-Em desenvolvimento e testes, abra `/docs` para usar o Swagger ou `/openapi.json` para ler o contrato gerado pelo FastAPI. O guia de execução explica [como autenticar e fazer uma chamada](../README.md#5-abrir-e-usar-o-swagger). A documentação e os catálogos de Unidades, Contextos assistenciais e Medicamentos ficam desabilitados em produção. Pacientes e leitos têm Models de persistência e ainda não possuem rotas HTTP.
+Em desenvolvimento e testes, abra `/docs` para usar o Swagger ou `/openapi.json` para ler o contrato gerado pelo FastAPI. O guia de execução explica [como autenticar e fazer uma chamada](../README.md#5-abrir-e-usar-o-swagger). As rotas de Unidades, Contextos assistenciais, Medicamentos e Leitos ficam desabilitadas em produção. Pacientes têm Model de persistência e ainda não possuem rotas HTTP.
 
 ## Entradas da autenticação
 
@@ -104,6 +104,25 @@ Payload de criação de uma unidade fictícia.
 ```
 
 O código é único. A listagem conta e retorna somente unidades ativas, ordenadas por `nome, id`. PATCH preserva `id` e `codigo`; como `nome` e `tipo` não são anuláveis no DDL, `null` explícito é recusado.
+
+## Leitos
+
+As rotas abaixo são habilitadas em desenvolvimento e testes. Não exigem autenticação nesta etapa; a integração com a autenticação pertence à Prioridade 5.
+
+| Método e caminho | Entrada | Sucesso | Respostas de erro documentadas |
+| --- | --- | --- | --- |
+| `POST /api/v1/unidades/{unidade_id}/leitos` | JSON `codigo` (até 30); campos extras recusados | 201, objeto criado | 404 unidade não encontrada; 409 código duplicado na unidade; 422 entrada inválida |
+| `GET /api/v1/unidades/{unidade_id}/leitos` | Query `limit` e `offset` | 200, página da unidade | 404 unidade não encontrada; 422 paginação inválida |
+| `GET /api/v1/leitos/{id}` | `id` UUID | 200, objeto consultado | 404 leito não encontrado; 422 UUID inválido |
+| `PATCH /api/v1/leitos/{id}` | JSON parcial com `codigo`; campos extras recusados | 200, objeto atualizado | 404 leito não encontrado; 409 código duplicado na unidade; 422 entrada inválida |
+
+Exemplo de criação:
+
+```json
+{"codigo":"LEITO-01"}
+```
+
+O código é único apenas dentro da unidade. A listagem usa os mesmos filtros para contagem e itens, ordena por `codigo, id` e não altera a situação do leito. PATCH preserva `id`, `unidade_id` e `situacao`.
 
 ### Medicamentos
 
