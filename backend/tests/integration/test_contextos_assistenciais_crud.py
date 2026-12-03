@@ -68,9 +68,7 @@ def test_atualizar_contexto_preserva_id_e_codigo(contextos_assistenciais):
 
 
 def test_atualizar_contexto_inexistente(contextos_assistenciais):
-    assert atualizar(
-        str(uuid4()), {"nome": "Inexistente"}
-    ) is None
+    assert atualizar(str(uuid4()), {"nome": "Inexistente"}) is None
 
 
 def test_desativar_contexto_mantem_registro_e_oculta_da_listagem(

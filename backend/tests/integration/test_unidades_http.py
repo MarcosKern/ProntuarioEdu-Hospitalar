@@ -88,8 +88,12 @@ def test_delete_unidade_returns_empty_204_and_preserves_inactive_row(
     assert response.status_code == 204
     assert response.content == b""
     with application_schema.connect() as connection:
-        row = connection.execute(
-            text("SELECT id, ativo FROM cadastro__unidades WHERE id = :id"),
-            {"id": unit_id},
-        ).mappings().one()
+        row = (
+            connection.execute(
+                text("SELECT id, ativo FROM cadastro__unidades WHERE id = :id"),
+                {"id": unit_id},
+            )
+            .mappings()
+            .one()
+        )
     assert row == {"id": unit_id, "ativo": 0}

@@ -14,6 +14,7 @@ Esse é o roteiro de execução do projeto: preparar as ferramentas e a configur
 | Entender MVC, as pastas e a divisão de trabalho | [Arquitetura](docs/architecture.md) |
 | Desenvolver a API pelo Python, sem contêiner da API | [Desenvolvimento do backend](backend/docs/DESENVOLVIMENTO.md) |
 | Executar testes e usar um banco descartável | [Testes do backend](backend/tests/README.md) |
+| Usar o Swagger ou exportar o OpenAPI | [Swagger](backend/README.md#5-abrir-e-usar-o-swagger) · [Exportação](contracts/README.md#importar-e-exportar) |
 | Consultar autenticação, banco, contratos e segurança | [Índice técnico](docs/README.md) |
 | Rodar em servidor e planejar produção | [Hospedagem](infra/README.md) |
 

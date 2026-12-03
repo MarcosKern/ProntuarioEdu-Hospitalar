@@ -28,9 +28,16 @@ class MedicamentoCreate(BaseModel):
 
 
 class MedicamentoPatch(BaseModel):
-    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        hide_input_in_errors=True,
+        json_schema_extra={
+            "minProperties": 1,
+            "examples": [{"forma_farmaceutica": "comprimido"}],
+        },
+    )
 
-    nome: str = Field(default=None, max_length=160)
+    nome: str = Field(default_factory=lambda: None, max_length=160)
     principio_ativo: str | None = Field(default=None, max_length=160)
     nome_comercial: str | None = Field(default=None, max_length=160)
     forma_farmaceutica: str | None = Field(default=None, max_length=80)

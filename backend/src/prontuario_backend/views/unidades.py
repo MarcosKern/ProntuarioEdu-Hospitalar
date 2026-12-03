@@ -25,10 +25,17 @@ class UnidadeCreate(BaseModel):
 
 
 class UnidadePatch(BaseModel):
-    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        hide_input_in_errors=True,
+        json_schema_extra={
+            "minProperties": 1,
+            "examples": [{"nome": "Unidade Escola"}],
+        },
+    )
 
-    nome: str = Field(default=None, max_length=120)
-    tipo: str = Field(default=None, max_length=40)
+    nome: str = Field(default_factory=lambda: None, max_length=120)
+    tipo: str = Field(default_factory=lambda: None, max_length=40)
 
     @model_validator(mode="after")
     def require_changes(self):

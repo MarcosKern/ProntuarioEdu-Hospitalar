@@ -48,3 +48,30 @@ def test_manual_bearer_is_an_alternative_only_for_protected_routes():
     assert (
         schema["paths"]["/api/v1/me"]["get"]["security"].count({"BearerToken": []}) == 1
     )
+
+
+def test_production_does_not_expose_documentation_or_catalog_routes(
+    monkeypatch, tmp_path
+):
+    ca = tmp_path / "unused-ca.pem"
+    ca.touch()
+    for key, value in {
+        "APP_ENV": "production",
+        "MYSQL_SSL_CA": str(ca),
+        "REDIS_URL": "rediss://127.0.0.1:1",
+        "AUTH_JWT_SECRET": "isolated-signing-secret-for-contract-tests",
+        "CORS_ORIGINS": "[]",
+    }.items():
+        monkeypatch.setenv(key, value)
+    get_settings.cache_clear()
+
+    app = create_app()
+    with TestClient(app, base_url="http://localhost") as client:
+        for path in ("/docs", "/redoc", "/openapi.json", "/metrics"):
+            assert client.get(path).status_code == 404
+
+    paths = app.openapi()["paths"]
+    assert "/health" in paths
+    assert "/api/v1/auth/token" in paths
+    for resource in ("unidades", "contextos-assistenciais", "medicamentos"):
+        assert not any(path.startswith(f"/api/v1/{resource}") for path in paths)

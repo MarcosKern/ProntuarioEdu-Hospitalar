@@ -1,36 +1,10 @@
-import re
-from pathlib import Path
 from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
 
-from prontuario_backend.config.database import engine
 from prontuario_backend.models.medicamentos import buscar_por_id, listar_ativos
-
-
-@pytest.fixture
-def medicamentos_schema(mysql_url):
-    backend = Path(__file__).resolve().parents[2]
-    source = (backend / "docs/database/prontuarioedu_mysql.sql").read_text()
-    ddl = re.search(
-        r"CREATE TABLE `assistencial__medicamentos` \(.*?;",
-        source,
-        re.S,
-    )
-    assert ddl
-
-    db = engine()
-    with db.begin() as connection:
-        connection.execute(text("DROP TABLE IF EXISTS assistencial__medicamentos"))
-        connection.execute(text(ddl.group()))
-
-    try:
-        yield db
-    finally:
-        with db.begin() as connection:
-            connection.execute(text("DROP TABLE assistencial__medicamentos"))
 
 
 def inserir_medicamento(connection, nome, *, ativo=1, principio_ativo=None):
