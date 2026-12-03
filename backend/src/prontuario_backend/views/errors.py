@@ -28,6 +28,7 @@ ERROR_RESPONSES = {
         403: "Acesso negado",
         404: "Recurso não encontrado",
         405: "Método não permitido",
+        409: "Conflito com um registro existente",
         413: "Corpo acima do limite",
         415: "Tipo de conteúdo não suportado",
         422: "Entrada inválida",
@@ -46,3 +47,12 @@ ERROR_RESPONSES[429]["headers"] = {
         "description": "Segundos até nova tentativa",
     }
 }
+
+
+def documented_errors(*statuses: int):
+    """Seleciona os erros aplicáveis à operação para o OpenAPI."""
+    return {status: ERROR_RESPONSES[status] for status in statuses}
+
+
+API_ERRORS = documented_errors(405, 413, 429, 500, 503)
+PROTECTED_API_ERRORS = API_ERRORS | documented_errors(401, 403)

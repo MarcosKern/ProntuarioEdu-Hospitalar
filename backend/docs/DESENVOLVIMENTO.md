@@ -27,6 +27,7 @@ from typing import Annotated
 from fastapi import APIRouter, Security
 from prontuario_backend.config.auth import AuthenticatedUser, authenticate_request
 from prontuario_backend.views.auth import IdentityResponse
+from prontuario_backend.views.errors import PROTECTED_API_ERRORS
 
 router = APIRouter()
 
@@ -37,6 +38,7 @@ router = APIRouter()
     description='Exige JWT, sessão ativa e escopo identity:read.',
     operation_id='get_my_identity',
     tags=['Autenticação'],
+    responses=PROTECTED_API_ERRORS,
 )
 def my_identity(
     user: Annotated[AuthenticatedUser, Security(authenticate_request, scopes=['identity:read'])],
@@ -44,9 +46,19 @@ def my_identity(
     return IdentityResponse(subject=user.subject)
 ```
 
-Não copie uma segunda versão das rotas já existentes. Para uma operação nova, registre o router, declare os erros compartilhados de `views/errors.py` e teste o contrato. `response_model` filtra a saída; `summary`, `description`, `operation_id` único e `responses` alimentam o OpenAPI. Documentar um erro não implementa seu tratamento.
-
 O usuário vem da dependência, nunca de um campo confiado ao cliente. Para dados clínicos, exija também autorização sobre o registro, como `require_record_access`, e as regras de negócio aprovadas. Consulte [autenticação](AUTENTICACAO.md#proteger-novos-endpoints) e [contratos HTTP](CONTRATOS.md).
+
+## Documentar uma rota no OpenAPI
+
+Use as rotas e as Views como fonte do contrato gerado. Para cada operação nova:
+
+1. Registre o router em `main.py`. Defina o prefixo e a tag no `APIRouter` quando o grupo for comum ao recurso. Descreva tags novas em `config/swagger.py`.
+2. Declare `summary`, `description` e um `operation_id` único. Mantenha o identificador estável nas operações existentes, pois clientes gerados podem usá-lo.
+3. Use `response_model` com a View de saída quando houver JSON. Para sucesso 204, documente o status e devolva uma resposta sem corpo. Nas entradas, declare campos, limites e exemplos sintéticos. Em PATCH, diferencie campo omitido de `null` com `exclude_unset=True`.
+4. Use `API_ERRORS` para erros compartilhados no prefixo `/api/v1`, `PROTECTED_API_ERRORS` nas operações protegidas e `documented_errors(...)` para os códigos específicos. A autenticação vem de `Security` e as respostas documentadas devem corresponder ao comportamento observado.
+5. Atualize o inventário em `tests/contract/test_openapi.py` e os testes específicos do recurso. Confira `/docs` e `/openapi.json` em desenvolvimento e valide o comportamento SQL no MySQL descartável quando a rota consultar o banco.
+
+O roteiro de execução descreve [como abrir o Swagger](../README.md#5-abrir-e-usar-o-swagger). Para importar o contrato em outro cliente, consulte a [exportação do OpenAPI](../../contracts/README.md#importar-e-exportar).
 
 ## Sessões e transações
 

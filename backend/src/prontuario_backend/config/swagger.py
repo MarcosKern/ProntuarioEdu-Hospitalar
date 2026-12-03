@@ -1,5 +1,7 @@
 """Swagger na mesma origem da API, com login local por usuário e senha."""
 
+from fastapi import FastAPI
+
 from prontuario_backend.config.settings import Settings
 
 
@@ -19,16 +21,24 @@ def swagger_config(settings: Settings):
         "openapi_tags": [
             {"name": "Desenvolvimento", "description": "Saúde da API e do MySQL."},
             {
+                "name": "Autenticação",
+                "description": "Login, tokens, sessões e acesso administrativo.",
+            },
+            {
                 "name": "Unidades",
                 "description": "Cadastro e consulta de unidades.",
+            },
+            {
+                "name": "Contextos assistenciais",
+                "description": "Cadastro e consulta dos contextos de atendimento.",
             },
             {
                 "name": "Medicamentos",
                 "description": "Cadastro e consulta do catálogo de medicamentos.",
             },
             {
-                "name": "Autenticação",
-                "description": "Login, tokens e sessões da aplicação.",
+                "name": "Leitos",
+                "description": "Cadastro e consulta de leitos por unidade.",
             },
         ],
         "swagger_ui_parameters": {
@@ -43,7 +53,7 @@ def swagger_config(settings: Settings):
     }
 
 
-def enable_bearer_token_input(app):
+def enable_bearer_token_input(app: FastAPI) -> None:
     """Documenta o JWT já emitido como alternativa ao formulário de login."""
     original_openapi = app.openapi
 

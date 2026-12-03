@@ -1,5 +1,4 @@
 import os
-import re
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -22,6 +21,7 @@ from sqlalchemy import create_engine, text
 from prontuario_backend.config.database import engine, engine_for
 from prontuario_backend.config.settings import get_settings
 from tests.safety import validate_test_database
+from tests.schema import create_domain_tables
 
 
 @pytest.fixture(autouse=True)
@@ -63,7 +63,6 @@ def mysql_url():
 
 TABLES = [
     "cadastro__unidades",
-    "cadastro__leitos",
     "cadastro__profissionais",
     "cadastro__usuarios",
     "cadastro__perfis",
@@ -79,21 +78,9 @@ TABLES = [
 def application_schema(mysql_url):
     backend = Path(__file__).resolve().parents[1]
     command.upgrade(Config(str(backend / "alembic.ini")), "head")
-    source = (backend / "docs/database/prontuarioedu_mysql.sql").read_text()
     db = engine()
     with db.begin() as connection:
-        for table in TABLES:
-            ddl = re.search(r"CREATE TABLE `" + table + r"` \(.*?;", source, re.S)
-            assert ddl
-            connection.execute(text(ddl.group()))
-        for match in re.finditer(r"ALTER TABLE `([^`]+)`[^;]+;", source):
-            if match[1] in TABLES:
-                connection.execute(text(match.group()))
-        for match in re.finditer(
-            r"CREATE UNIQUE INDEX [^;]+ ON `([^`]+)`[^;]+;", source
-        ):
-            if match[1] in TABLES:
-                connection.execute(text(match.group()))
+        create_domain_tables(connection, *TABLES)
     try:
         yield db
     finally:
