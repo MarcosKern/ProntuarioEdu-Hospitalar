@@ -65,6 +65,8 @@ TABLES = [
     "cadastro__unidades",
     "cadastro__profissionais",
     "cadastro__usuarios",
+    "cadastro__turmas",
+    "cadastro__turma_alunos",
     "cadastro__perfis",
     "cadastro__permissoes",
     "cadastro__perfil_permissao",
