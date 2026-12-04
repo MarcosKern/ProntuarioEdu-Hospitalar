@@ -4,7 +4,7 @@ As Views Pydantic descrevem os dados aceitos e os campos públicos das respostas
 
 ## Onde consultar o OpenAPI
 
-Em desenvolvimento e testes, abra `/docs` para usar o Swagger ou `/openapi.json` para ler o contrato gerado pelo FastAPI. O guia de execução explica [como autenticar e fazer uma chamada](../README.md#5-abrir-e-usar-o-swagger). As rotas de Unidades, Contextos assistenciais, Medicamentos e Leitos ficam desabilitadas em produção. Pacientes têm Model de persistência e ainda não possuem rotas HTTP.
+Em desenvolvimento e testes, abra `/docs` para usar o Swagger ou `/openapi.json` para ler o contrato gerado pelo FastAPI. O guia de execução explica [como autenticar e fazer uma chamada](../README.md#5-abrir-e-usar-o-swagger). As rotas de Unidades, Contextos assistenciais, Medicamentos, Turmas e Leitos ficam desabilitadas em produção. Pacientes têm Model de persistência e ainda não possuem rotas HTTP.
 
 ## Entradas da autenticação
 
@@ -161,6 +161,24 @@ Payload de criação de um contexto fictício.
 ```
 
 O código é único. A listagem conta e retorna somente contextos ativos, ordenados por `nome, id`. PATCH preserva `id` e `codigo`; `nivel_cuidado` aceita `null` explícito para limpar o campo.
+
+### Turmas
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
+| --- | --- | --- | --- |
+| `POST /api/v1/turmas` | JSON `codigo` (até 50), `nome` (até 120), `professor_id` UUID e `periodo` opcional (até 40); campos extras recusados | 201, turma criada com `status=ativa` | 404 professor inexistente; 409 código duplicado; 422 entrada inválida |
+| `GET /api/v1/turmas` | Query `limit`, `offset` e `professor_id` UUID opcional | 200, página de turmas | 422 filtro ou paginação inválida |
+| `GET /api/v1/turmas/{id}` | `id` UUID | 200, turma consultada | 404 não encontrada; 422 UUID inválido |
+| `PATCH /api/v1/turmas/{id}` | JSON parcial com `nome` e/ou `periodo`; campos extras recusados | 200, turma atualizada | 404 não encontrada; 422 entrada inválida |
+| `POST /api/v1/turmas/{id}/encerramento` | `id` UUID | 200, turma atualizada com `status=encerrada` | 404 não encontrada; 422 UUID inválido |
+
+Payload fictício de criação:
+
+```json
+{"codigo":"TURMA-01","nome":"Turma simulada","professor_id":"fcf58226-0d94-4ba3-9b82-074890cc648e","periodo":"2026.1"}
+```
+
+O filtro por professor é aplicado tanto à contagem quanto aos itens. A listagem usa a ordenação fixa `nome, id`; páginas vazias retornam 200. PATCH preserva código e professor; `periodo` pode ser enviado como `null` para limpar o valor. Encerrar é idempotente e não remove dados.
 
 ## Testes e acompanhamento
 

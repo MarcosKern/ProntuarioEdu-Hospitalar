@@ -73,5 +73,5 @@ def test_production_does_not_expose_documentation_or_catalog_routes(
     paths = app.openapi()["paths"]
     assert "/health" in paths
     assert "/api/v1/auth/token" in paths
-    for resource in ("unidades", "contextos-assistenciais", "medicamentos"):
+    for resource in ("unidades", "contextos-assistenciais", "medicamentos", "turmas"):
         assert not any(path.startswith(f"/api/v1/{resource}") for path in paths)

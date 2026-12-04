@@ -138,6 +138,26 @@ OPERATIONS = {
         204,
         None,
     ),
+    ("/api/v1/turmas", "post"): ("criar_turma", "TurmaResponse", 201, None),
+    ("/api/v1/turmas", "get"): (
+        "listar_turmas",
+        "PageResponse_TurmaResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/turmas/{id}", "get"): ("buscar_turma", "TurmaResponse", 200, None),
+    ("/api/v1/turmas/{id}", "patch"): (
+        "atualizar_turma",
+        "TurmaResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/turmas/{id}/encerramento", "post"): (
+        "encerrar_turma",
+        "TurmaResponse",
+        200,
+        None,
+    ),
     ("/api/v1/me", "get"): (
         "get_current_identity",
         "IdentityResponse",
@@ -227,6 +247,17 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         if method in ("post", "patch"):
             errors.add("415")
             errors.add("409")
+    if path.startswith("/api/v1/turmas"):
+        errors.add("422")
+        if path == "/api/v1/turmas" and method == "post":
+            errors.update({"404", "409"})
+        elif path == "/api/v1/turmas":
+            pass
+        else:
+            errors.add("404")
+            (parameter,) = operation["parameters"]
+            assert (parameter["name"], parameter["in"]) == ("id", "path")
+            assert parameter["schema"]["format"] == "uuid"
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
