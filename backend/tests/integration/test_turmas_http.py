@@ -6,6 +6,7 @@ from sqlalchemy import text
 from tests.schema import create_domain_tables
 
 from prontuario_backend.main import create_app
+from prontuario_backend.models.turmas import buscar_por_codigo
 from prontuario_backend.views.errors import ErrorResponse
 
 PROFESSORES = (
@@ -132,6 +133,60 @@ def test_get_turmas_filters_counts_and_paginates(turmas):
     assert empty.json()["items"] == []
     assert other_professor.json()["total"] == 1
     assert invalid_filter.status_code == 422
+
+
+def test_buscar_turma_por_codigo_retorna_none_se_inexistente(turmas):
+    payload = _payload(
+        "TURMA-HTTP-14",
+        "Turma para busca",
+        turmas["professores"][0],
+    )
+    with TestClient(create_app(), base_url="http://localhost") as client:
+        created = client.post("/api/v1/turmas", json=payload)
+
+    assert created.status_code == 201
+    found = buscar_por_codigo(payload["codigo"])
+    assert found["id"] == created.json()["id"]
+    assert found["codigo"] == payload["codigo"]
+    assert buscar_por_codigo("TURMA-HTTP-INEXISTENTE") is None
+
+
+def test_get_turmas_ordena_nomes_iguais_por_id(turmas, application_schema):
+    id_maior = "00000000-0000-0000-0000-000000000002"
+    id_menor = "00000000-0000-0000-0000-000000000001"
+    with application_schema.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO cadastro__turmas (id, codigo, nome, professor_id)
+                VALUES (:id, :codigo, :nome, :professor_id)
+                """
+            ),
+            [
+                {
+                    "id": id_maior,
+                    "codigo": "TURMA-HTTP-15",
+                    "nome": "Nome repetido",
+                    "professor_id": turmas["professores"][0],
+                },
+                {
+                    "id": id_menor,
+                    "codigo": "TURMA-HTTP-16",
+                    "nome": "Nome repetido",
+                    "professor_id": turmas["professores"][0],
+                },
+            ],
+        )
+
+    with TestClient(create_app(), base_url="http://localhost") as client:
+        response = client.get("/api/v1/turmas")
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()["items"]] == [id_menor, id_maior]
+    assert [item["nome"] for item in response.json()["items"]] == [
+        "Nome repetido",
+        "Nome repetido",
+    ]
 
 
 def test_get_patch_and_encerrar_turma(turmas):
