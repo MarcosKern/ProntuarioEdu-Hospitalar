@@ -50,7 +50,7 @@ Configurar políticas de acesso e gestão/rotação da chave JWT; TLS e gateway;
 
 A imagem usa Python 3.12 com Alpine 3.23, fixada por digest no Dockerfile. A escolha substitui a base Debian que apresentou vulnerabilidades HIGH em bibliotecas do sistema. Alpine usa musl em vez de glibc: novas dependências nativas precisam ser verificadas nessa plataforma. Não copiar bibliotecas binárias de imagens Debian para essa imagem.
 
-O Dockerfile fixa a base oficial Python 3.12.16/Alpine 3.23 e instala `krb5-libs=1.22.3-r0`, correção publicada no ramo Alpine `3.23-stable`. Essa etapa mantém a verificação TLS, aceita a CA opcional pelo segredo BuildKit `proxy_ca` e falha se não conseguir instalar o pacote; não libera uma imagem com a versão vulnerável por tolerância de erro.
+O Dockerfile fixa a base oficial Python 3.12.16/Alpine 3.23, instala `krb5-libs=1.22.3-r0` e atualiza BusyBox para `1.37.0-r31`, corrigindo vulnerabilidades publicadas no ramo Alpine `3.23-stable`. Essa etapa mantém a verificação TLS, aceita a CA opcional pelo segredo BuildKit `proxy_ca` e falha se não conseguir instalar os pacotes; não libera uma imagem com versões vulneráveis por tolerância de erro.
 
 O registro histórico de falha de rede no build está no [F01](../../docs/historico/F01.md). Ele não descreve necessariamente o estado atual da rede ou da imagem: use os resultados do workflow do commit em revisão.
 
