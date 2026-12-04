@@ -10,6 +10,7 @@ CATALOGS = [
         "Contextos assistenciais",
         "ContextoAssistencial",
     ),
+    ("/api/v1/profissionais", "Profissionais", "Profissional"),
 ]
 LEITO_PATHS = {
     "/api/v1/unidades/{unidade_id}/leitos",
@@ -134,6 +135,36 @@ OPERATIONS = {
     ),
     ("/api/v1/contextos-assistenciais/{id}", "delete"): (
         "desativar_contexto_assistencial",
+        None,
+        204,
+        None,
+    ),
+        ("/api/v1/profissionais", "post"): (
+        "criar_profissional",
+        "ProfissionalResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/profissionais", "get"): (
+        "listar_profissionais",
+        "PageResponse_ProfissionalResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/profissionais/{id}", "get"): (
+        "buscar_profissional",
+        "ProfissionalResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/profissionais/{id}", "patch"): (
+        "atualizar_profissional",
+        "ProfissionalResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/profissionais/{id}", "delete"): (
+        "desativar_profissional",
         None,
         204,
         None,
