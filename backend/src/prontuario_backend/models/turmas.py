@@ -94,6 +94,21 @@ def buscar_por_id(turma_id):
         return _buscar_por_id(connection, turma_id)
 
 
+def buscar_por_codigo(codigo):
+    if not isinstance(codigo, str) or not codigo:
+        return None
+    with engine().connect() as connection:
+        row = (
+            connection.execute(
+                text(SELECT_TURMA + " WHERE codigo = :codigo"),
+                {"codigo": codigo},
+            )
+            .mappings()
+            .one_or_none()
+        )
+    return dict(row) if row else None
+
+
 def atualizar(turma_id, dados):
     if not isinstance(turma_id, str) or not turma_id:
         return None
