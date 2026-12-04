@@ -4,7 +4,7 @@ As Views Pydantic descrevem os dados aceitos e os campos públicos das respostas
 
 ## Onde consultar o OpenAPI
 
-Em desenvolvimento e testes, abra `/docs` para usar o Swagger ou `/openapi.json` para ler o contrato gerado pelo FastAPI. O guia de execução explica [como autenticar e fazer uma chamada](../README.md#5-abrir-e-usar-o-swagger). As rotas de Unidades, Contextos assistenciais, Medicamentos e Leitos ficam desabilitadas em produção. Pacientes têm Model de persistência e ainda não possuem rotas HTTP.
+Em desenvolvimento e testes, abra `/docs` para usar o Swagger ou `/openapi.json` para ler o contrato gerado pelo FastAPI. O guia de execução explica [como autenticar e fazer uma chamada](../README.md#5-abrir-e-usar-o-swagger). As rotas de Unidades, Contextos assistenciais, Medicamentos, Leitos e Profissionais ficam desabilitadas em produção. Pacientes têm Model de persistência e ainda não possuem rotas HTTP.
 
 ## Entradas da autenticação
 
@@ -83,7 +83,7 @@ Não calcule `total` sobre dados de outros usuários ou organizações. Página 
 
 ## Catálogos
 
-Os três catálogos ficam disponíveis em desenvolvimento e testes. A integração com autenticação e autorização pertence à Prioridade 5. As tabelas abaixo detalham os erros específicos de cada operação. O OpenAPI também documenta `405`, `413`, `429`, `500` e `503` no envelope compartilhado. A resposta `429` inclui `Retry-After` em segundos.
+Os cinco catálogos ficam disponíveis em desenvolvimento e testes. A integração com autenticação e autorização pertence à Prioridade 5. As tabelas abaixo detalham os erros específicos de cada operação. O OpenAPI também documenta `405`, `413`, `429`, `500` e `503` no envelope compartilhado. A resposta `429` inclui `Retry-After` em segundos.
 
 Em todos os catálogos, PATCH requer ao menos um campo. Campos omitidos preservam o valor anterior. Envie `null` somente para limpar campos anuláveis.
 
@@ -161,6 +161,34 @@ Payload de criação de um contexto fictício.
 ```
 
 O código é único. A listagem conta e retorna somente contextos ativos, ordenados por `nome, id`. PATCH preserva `id` e `codigo`; `nivel_cuidado` aceita `null` explícito para limpar o campo.
+
+### Profissionais
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
+| --- | --- | --- | --- |
+| `POST /api/v1/profissionais` | JSON `nome` (até 160) e `categoria` (até 40) obrigatórios; campos de registro opcionais | 201, objeto criado | 422 entrada inválida |
+| `GET /api/v1/profissionais` | Query `limit` e `offset` | 200, página de profissionais ativos | 422 paginação inválida |
+| `GET /api/v1/profissionais/{id}` | `id` UUID | 200, objeto consultado | 404 não encontrado; 422 UUID inválido |
+| `PATCH /api/v1/profissionais/{id}` | JSON parcial com os campos permitidos; campos extras recusados | 200, objeto atualizado | 404 não encontrado; 422 entrada inválida |
+| `DELETE /api/v1/profissionais/{id}` | `id` UUID | 204, sem corpo; mantém o registro com `ativo=0` | 404 não encontrado; 422 UUID inválido |
+
+O cadastro aceita `conselho` até 30 caracteres, `numero_registro` até 50 e `uf_registro` com duas letras. Esses campos são opcionais e aceitam `null`. A UF é validada conforme as siglas dos estados brasileiros e normalizada para maiúsculas.
+
+Payload de criação de um profissional fictício.
+
+```json
+{
+  "nome": "Profissional Simulado",
+  "categoria": "enfermagem",
+  "conselho": "COREN",
+  "numero_registro": "123456",
+  "uf_registro": "rs"
+}
+```
+
+A resposta contém `id` como UUID, `nome`, `categoria`, `conselho`, `numero_registro`, `uf_registro`, `ativo` e `criado_em`. Os campos de registro podem ser `null`.
+
+A listagem inclui somente profissionais ativos e ordena por `nome, id`. A contagem utiliza o mesmo critério da listagem. PATCH preserva os campos omitidos, exige ao menos um campo e não permite `null` em `nome` ou `categoria`. Os campos de registro aceitam `null` explícito para limpar seus valores. Nomes iguais são permitidos.
 
 ## Testes e acompanhamento
 
