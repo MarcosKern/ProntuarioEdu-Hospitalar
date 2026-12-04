@@ -83,6 +83,11 @@ def test_production_hides_docs_and_metrics(monkeypatch):
     monkeypatch.setenv(
         "AUTH_JWT_SECRET", "isolated-test-signing-key-that-is-at-least-32-bytes"
     )
+
+    async def allow_request(*_args, **_kwargs):
+        return 1
+
+    monkeypatch.setattr("prontuario_backend.config.http.Redis.eval", allow_request)
     get_settings.cache_clear()
     app = create_app()
     assert not any(
@@ -99,3 +104,5 @@ def test_production_hides_docs_and_metrics(monkeypatch):
             response = client.get(path)
             assert response.status_code == 404
             assert response.headers["strict-transport-security"] == "max-age=31536000"
+        assert client.get("/api/v1/unidades/not-a-uuid").status_code == 404
+        assert client.post("/api/v1/unidades", json={}).status_code == 404
