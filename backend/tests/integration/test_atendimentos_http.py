@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -13,8 +14,10 @@ def atendimentos_schema(application_schema):
     table = "cadastro__atendimentos"
     patient_a = "00000000-0000-0000-0000-000000000201"
     patient_b = "00000000-0000-0000-0000-000000000202"
+    patient_nonfictional = "00000000-0000-0000-0000-000000000203"
     unit_id = "00000000-0000-0000-0000-000000000301"
     author_id = "00000000-0000-0000-0000-000000000401"
+    nonfictional_attendance_id = str(uuid4())
 
     with application_schema.begin() as connection:
         connection.execute(
@@ -34,7 +37,7 @@ def atendimentos_schema(application_schema):
                 INSERT INTO cadastro__pacientes
                     (id, identificador, nome, ficticio, ativo)
                 VALUES
-                    (:id, :identificador, :nome, 1, 1)
+                    (:id, :identificador, :nome, :ficticio, 1)
                 """
             ),
             [
@@ -42,11 +45,19 @@ def atendimentos_schema(application_schema):
                     "id": patient_a,
                     "identificador": "PAC-ATEND-A",
                     "nome": "Paciente A",
+                    "ficticio": 1,
                 },
                 {
                     "id": patient_b,
                     "identificador": "PAC-ATEND-B",
                     "nome": "Paciente B",
+                    "ficticio": 1,
+                },
+                {
+                    "id": patient_nonfictional,
+                    "identificador": "PAC-ATEND-NF",
+                    "nome": "Paciente não fictício",
+                    "ficticio": 0,
                 },
             ],
         )
@@ -67,10 +78,33 @@ def atendimentos_schema(application_schema):
             "assistencial__contextos_assistenciais",
             table,
         )
+        connection.execute(
+            text(
+                """
+                INSERT INTO cadastro__atendimentos (
+                    id, paciente_id, unidade_id, tipo_atendimento,
+                    diagnostico_resumo, admissao_em, status,
+                    criado_por_usuario_id
+                )
+                VALUES (
+                    :id, :paciente_id, :unidade_id, 'consulta',
+                    'Resumo não fictício', '2026-11-18 12:00:00',
+                    'ativo', :autor_id
+                )
+                """
+            ),
+            {
+                "id": nonfictional_attendance_id,
+                "paciente_id": patient_nonfictional,
+                "unidade_id": unit_id,
+                "autor_id": author_id,
+            },
+        )
 
     yield {
         "patient_a": patient_a,
         "patient_b": patient_b,
+        "nonfictional_attendance": nonfictional_attendance_id,
         "unit": unit_id,
         "author": author_id,
     }
@@ -94,10 +128,14 @@ def atendimentos_schema(application_schema):
             text(
                 """
                 DELETE FROM cadastro__pacientes
-                WHERE id IN (:patient_a, :patient_b)
+                WHERE id IN (:patient_a, :patient_b, :patient_nonfictional)
                 """
             ),
-            {"patient_a": patient_a, "patient_b": patient_b},
+            {
+                "patient_a": patient_a,
+                "patient_b": patient_b,
+                "patient_nonfictional": patient_nonfictional,
+            },
         )
         connection.execute(
             text(
@@ -196,6 +234,13 @@ def test_create_list_get_patch_and_patient_separation(
             },
         )
         found = client.get(f"/api/v1/atendimentos/{created_a.json()['id']}")
+        nonfictitious = client.get(
+            f"/api/v1/atendimentos/{fixture['nonfictional_attendance']}"
+        )
+        nonfictitious_patch = client.patch(
+            f"/api/v1/atendimentos/{fixture['nonfictional_attendance']}",
+            json={"diagnostico_resumo": "Não pode alterar"},
+        )
         updated = client.patch(
             f"/api/v1/atendimentos/{created_a.json()['id']}",
             json={"diagnostico_resumo": "Resumo corrigido"},
@@ -234,6 +279,14 @@ def test_create_list_get_patch_and_patient_separation(
         fixture["patient_a"]
     }
     assert list_b.json()["items"][0]["paciente_id"] == fixture["patient_b"]
+    expected_admission = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
+    listed_admission = datetime.fromisoformat(
+        list_a.json()["items"][0]["admissao_em"].replace("Z", "+00:00")
+    )
+    found_admission = datetime.fromisoformat(
+        found.json()["admissao_em"].replace("Z", "+00:00")
+    )
+    assert listed_admission == found_admission == expected_admission
     assert list_a_first_page.status_code == list_a_second_page.status_code == 200
     assert list_a_first_page.json()["total"] == list_a_second_page.json()["total"] == 2
     assert (
@@ -257,3 +310,16 @@ def test_create_list_get_patch_and_patient_separation(
     assert cleared.json()["diagnostico_resumo"] is None
     assert extra_patch.status_code == 422
     assert missing.status_code == 404
+    assert nonfictitious.status_code == nonfictitious_patch.status_code == 404
+    with application_schema.connect() as connection:
+        summary = connection.execute(
+            text(
+                """
+                SELECT diagnostico_resumo
+                FROM cadastro__atendimentos
+                WHERE id = :id
+                """
+            ),
+            {"id": fixture["nonfictional_attendance"]},
+        ).scalar_one()
+    assert summary == "Resumo não fictício"
