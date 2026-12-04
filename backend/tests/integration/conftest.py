@@ -269,3 +269,91 @@ def medicamentos(medicamentos_schema):
         )
 
     return rows
+
+
+@pytest.fixture
+def turmas(application_schema):
+    table = "cadastro__turmas"
+    professor_id = "00000000-0000-0000-0000-000000000101"
+    professor_sem_turma_id = "00000000-0000-0000-0000-000000000102"
+    rows = [
+        {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "codigo": "TURMA-ALFA-3",
+            "nome": "Alfa",
+            "professor_id": professor_id,
+            "periodo": "2026.1",
+            "status": "ativa",
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "codigo": "TURMA-ALFA-1",
+            "nome": "Alfa",
+            "professor_id": professor_id,
+            "periodo": "2026.1",
+            "status": "ativa",
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "codigo": "TURMA-BRAVO",
+            "nome": "Bravo",
+            "professor_id": professor_id,
+            "periodo": "2026.2",
+            "status": "ativa",
+        },
+    ]
+
+    try:
+        with application_schema.begin() as connection:
+            connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+            create_domain_tables(connection, table)
+            connection.execute(
+                text("""
+                    INSERT INTO cadastro__usuarios
+                        (id, nome, login, hash_senha, provedor, ativo)
+                    VALUES
+                        (:id, :nome, :login, :hash_senha, 'local', 1)
+                """),
+                [
+                    {
+                        "id": professor_id,
+                        "nome": "Professor de Turma",
+                        "login": "professor_turma",
+                        "hash_senha": "scrypt$fake$for$fixture",
+                    },
+                    {
+                        "id": professor_sem_turma_id,
+                        "nome": "Professor sem Turma",
+                        "login": "professor_sem_turma",
+                        "hash_senha": "scrypt$fake$for$fixture",
+                    },
+                ],
+            )
+            connection.execute(
+                text("""
+                    INSERT INTO cadastro__turmas
+                        (id, codigo, nome, professor_id, periodo, status)
+                    VALUES
+                        (:id, :codigo, :nome, :professor_id, :periodo, :status)
+                """),
+                rows,
+            )
+
+        yield {
+            "professor_id": professor_id,
+            "professor_sem_turma_id": professor_sem_turma_id,
+            "turmas": rows,
+        }
+    finally:
+        with application_schema.begin() as connection:
+            connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+            connection.execute(
+                text("""
+                    DELETE FROM cadastro__usuarios
+                    WHERE id IN (:professor_id, :professor_sem_turma_id)
+                """),
+                {
+                    "professor_id": professor_id,
+                    "professor_sem_turma_id": professor_sem_turma_id,
+                },
+            )
