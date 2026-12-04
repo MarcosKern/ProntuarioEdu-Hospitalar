@@ -110,6 +110,30 @@ OPERATIONS = {
         204,
         None,
     ),
+    ("/api/v1/pacientes/{paciente_id}/atendimentos", "post"): (
+        "criar_atendimento",
+        "AtendimentoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/pacientes/{paciente_id}/atendimentos", "get"): (
+        "listar_atendimentos_paciente",
+        "PageResponse_AtendimentoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/atendimentos/{atendimento_id}", "get"): (
+        "buscar_atendimento",
+        "AtendimentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/atendimentos/{atendimento_id}", "patch"): (
+        "atualizar_resumo_atendimento",
+        "AtendimentoResponse",
+        200,
+        None,
+    ),
     ("/api/v1/me", "get"): (
         "get_current_identity",
         "IdentityResponse",
@@ -175,6 +199,15 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
     if scopes:
         errors.update({"401", "403"})
     errors.update(AUTH_OPERATION_ERRORS.get(identifier, ()))
+    if path.startswith("/api/v1/pacientes/") and path.endswith("/atendimentos"):
+        errors.update({"404", "422"})
+        if method == "post":
+            errors.add("503")
+    elif path.startswith("/api/v1/atendimentos/"):
+        errors.update({"404", "422"})
+        (parameter,) = operation["parameters"]
+        assert (parameter["name"], parameter["in"]) == ("atendimento_id", "path")
+        assert parameter["schema"]["format"] == "uuid"
     for prefix, tag, _ in CATALOGS:
         if path not in (prefix, prefix + "/{id}"):
             continue

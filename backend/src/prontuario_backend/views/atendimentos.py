@@ -30,9 +30,7 @@ class AtendimentoPatch(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         hide_input_in_errors=True,
-        json_schema_extra={
-            "examples": [{"diagnostico_resumo": "Resumo atualizado"}]
-        },
+        json_schema_extra={"examples": [{"diagnostico_resumo": "Resumo atualizado"}]},
     )
 
     diagnostico_resumo: str | None = None
