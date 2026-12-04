@@ -11,6 +11,10 @@ CATALOGS = [
         "ContextoAssistencial",
     ),
 ]
+LEITO_PATHS = {
+    "/api/v1/unidades/{unidade_id}/leitos",
+    "/api/v1/leitos/{id}",
+}
 
 AUTH_OPERATION_ERRORS = {
     "login": {"400", "401", "415"},
@@ -48,6 +52,30 @@ OPERATIONS = {
         "desativar_unidade",
         None,
         204,
+        None,
+    ),
+    ("/api/v1/unidades/{unidade_id}/leitos", "post"): (
+        "criar_leito",
+        "LeitoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/unidades/{unidade_id}/leitos", "get"): (
+        "listar_leitos",
+        "PageResponse_LeitoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/leitos/{id}", "get"): (
+        "buscar_leito",
+        "LeitoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/leitos/{id}", "patch"): (
+        "atualizar_leito",
+        "LeitoResponse",
+        200,
         None,
     ),
     ("/api/v1/medicamentos", "post"): (
@@ -219,6 +247,17 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
             (parameter,) = operation["parameters"]
             assert (parameter["name"], parameter["in"]) == ("id", "path")
             assert parameter["schema"]["format"] == "uuid"
+    if path in LEITO_PATHS:
+        assert operation["tags"] == ["Leitos"]
+        errors.add("404")
+        errors.add("422")
+        parameter = next(
+            item for item in operation["parameters"] if item["in"] == "path"
+        )
+        assert parameter["schema"]["format"] == "uuid"
+        if method in ("post", "patch"):
+            errors.add("415")
+            errors.add("409")
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
