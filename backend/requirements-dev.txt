@@ -28,7 +28,7 @@ cachecontrol==0.14.4
     # via
     #   cachecontrol
     #   pip-audit
-certifi==2026.10.23
+certifi==2026.11.20
     # via
     #   -r requirements-dev.in
     #   httpcore
@@ -62,7 +62,7 @@ h11==0.16.0
     #   uvicorn
 httpcore==1.0.9
     # via httpx
-httpx==0.28.1
+httpx==0.29.0
     # via -r requirements-dev.in
 idna==3.20
     # via
@@ -160,7 +160,7 @@ requests==2.34.2
     #   pip-audit
 rich==15.0.0
     # via pip-audit
-ruff==0.17.5
+ruff==0.17.6
     # via -r requirements-dev.in
 sortedcontainers==2.4.0
     # via cyclonedx-python-lib
