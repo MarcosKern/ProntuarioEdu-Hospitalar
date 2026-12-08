@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 import pytest
+
 from prontuario_backend.models.turmas import (
     buscar_por_codigo,
     buscar_por_id,

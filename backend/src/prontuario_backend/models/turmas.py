@@ -2,7 +2,6 @@ from sqlalchemy import text
 
 from prontuario_backend.config.database import engine
 
-
 SELECT_TURMA = """
 SELECT id, codigo, nome, professor_id, periodo, status, criado_em
 FROM cadastro__turmas
@@ -47,11 +46,7 @@ def listar(professor_id, limite, deslocamento=0):
     if not isinstance(professor_id, str) or not professor_id:
         return []
 
-    if (
-        isinstance(limite, bool)
-        or not isinstance(limite, int)
-        or limite < 0
-    ):
+    if isinstance(limite, bool) or not isinstance(limite, int) or limite < 0:
         raise ValueError("Limite da listagem deve ser um inteiro não negativo")
     if (
         isinstance(deslocamento, bool)
