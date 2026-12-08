@@ -5,9 +5,10 @@ from fastapi import APIRouter, Query, Response
 
 from prontuario_backend.controllers import profissionais
 from prontuario_backend.views.errors import API_ERRORS, documented_errors
-from prontuario_backend.views.pagination import PageResponse, PaginationParams
+from prontuario_backend.views.pagination import PageResponse
 from prontuario_backend.views.profissionais import (
     ProfissionalCreate,
+    ProfissionalFilters,
     ProfissionalPatch,
     ProfissionalResponse,
 )
@@ -35,11 +36,19 @@ def criar_profissional(payload: ProfissionalCreate):
     "",
     response_model=PageResponse[ProfissionalResponse],
     summary="Listar profissionais ativos",
-    description="Lista os profissionais ativos por nome, com paginação.",
+    description=(
+        "Lista profissionais ativos com filtros opcionais por nome e categoria "
+        "e paginação; os filtros usam correspondência exata."
+    ),
     operation_id="listar_profissionais",
 )
-def listar_profissionais(params: Annotated[PaginationParams, Query()]):
-    return profissionais.listar(params.limit, params.offset)
+def listar_profissionais(params: Annotated[ProfissionalFilters, Query()]):
+    return profissionais.listar(
+        params.limit,
+        params.offset,
+        params.nome,
+        params.categoria,
+    )
 
 
 @router.get(

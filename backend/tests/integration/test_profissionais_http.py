@@ -25,10 +25,7 @@ def test_post_profissional_cria_e_permite_nome_duplicado(profissionais):
         )
 
     assert invalid.status_code == 422
-    assert (
-        ErrorResponse.model_validate(invalid.json()).error.code
-        == "validation_error"
-    )
+    assert ErrorResponse.model_validate(invalid.json()).error.code == "validation_error"
     assert created.status_code == 201
     assert created.json()["id"]
     assert created.json()["nome"] == payload["nome"]
@@ -53,8 +50,7 @@ def test_post_profissional_rejeita_uf_invalida(profissionais):
 
     assert response.status_code == 422
     assert (
-        ErrorResponse.model_validate(response.json()).error.code
-        == "validation_error"
+        ErrorResponse.model_validate(response.json()).error.code == "validation_error"
     )
 
 
@@ -76,48 +72,57 @@ def test_get_profissionais_paginates_and_omits_inactive(profissionais):
             "/api/v1/profissionais",
             params={"limit": 0},
         )
-        unexpected_filter = client.get(
+        filtered_by_name = client.get(
             "/api/v1/profissionais",
             params={"nome": "Ana"},
         )
+        filtered_by_category = client.get(
+            "/api/v1/profissionais",
+            params={"categoria": "medico"},
+        )
+        filtered_by_both = client.get(
+            "/api/v1/profissionais",
+            params={"nome": "Ana", "categoria": "enfermeiro"},
+        )
+        empty_filtered_page = client.get(
+            "/api/v1/profissionais",
+            params={"nome": "Não cadastrado"},
+        )
 
     assert first.status_code == second.status_code == empty.status_code == 200
-    assert invalid_pagination.status_code == unexpected_filter.status_code == 422
+    assert invalid_pagination.status_code == 422
 
-    for response in (invalid_pagination, unexpected_filter):
-        assert (
-            ErrorResponse.model_validate(response.json()).error.code
-            == "validation_error"
-        )
+    assert (
+        ErrorResponse.model_validate(invalid_pagination.json()).error.code
+        == "validation_error"
+    )
 
     assert first.json()["total"] == second.json()["total"] == 3
     assert first.json()["items"][0]["nome"] == "Ana"
     assert second.json()["items"][0]["nome"] == "Ana"
     assert first.json()["items"][0]["id"] != second.json()["items"][0]["id"]
     assert empty.json()["items"] == []
+    assert filtered_by_name.json()["total"] == 2
+    assert {item["nome"] for item in filtered_by_name.json()["items"]} == {"Ana"}
+    assert filtered_by_category.json()["total"] == 1
+    assert filtered_by_category.json()["items"][0]["categoria"] == "medico"
+    assert filtered_by_both.json()["total"] == 1
+    assert filtered_by_both.json()["items"][0]["categoria"] == "enfermeiro"
+    assert empty_filtered_page.json()["items"] == []
+    assert empty_filtered_page.json()["total"] == 0
 
-    listed_ids = {
-        item["id"]
-        for item in first.json()["items"] + second.json()["items"]
-    }
+    listed_ids = {item["id"] for item in first.json()["items"] + second.json()["items"]}
     assert profissionais[3]["id"] not in listed_ids
     assert all(
-        item["ativo"] == 1
-        for item in first.json()["items"] + second.json()["items"]
+        item["ativo"] == 1 for item in first.json()["items"] + second.json()["items"]
     )
 
 
 def test_get_profissional_by_id_returns_not_found(profissionais):
     with TestClient(create_app(), base_url="http://localhost") as client:
-        found = client.get(
-            f"/api/v1/profissionais/{profissionais[0]['id']}"
-        )
-        missing = client.get(
-            f"/api/v1/profissionais/{uuid4()}"
-        )
-        invalid_uuid = client.get(
-            "/api/v1/profissionais/not-a-uuid"
-        )
+        found = client.get(f"/api/v1/profissionais/{profissionais[0]['id']}")
+        missing = client.get(f"/api/v1/profissionais/{uuid4()}")
+        invalid_uuid = client.get("/api/v1/profissionais/not-a-uuid")
 
     assert found.status_code == 200
     assert found.json()["id"] == profissionais[0]["id"]
@@ -126,10 +131,7 @@ def test_get_profissional_by_id_returns_not_found(profissionais):
     assert missing.status_code == 404
     assert invalid_uuid.status_code == 422
 
-    assert (
-        ErrorResponse.model_validate(missing.json()).error.code
-        == "http_404"
-    )
+    assert ErrorResponse.model_validate(missing.json()).error.code == "http_404"
     assert (
         ErrorResponse.model_validate(invalid_uuid.json()).error.code
         == "validation_error"
@@ -190,25 +192,16 @@ def test_delete_profissional_returns_empty_204(
     profissional_id = profissionais[0]["id"]
 
     with TestClient(create_app(), base_url="http://localhost") as client:
-        response = client.delete(
-            f"/api/v1/profissionais/{profissional_id}"
-        )
-        missing = client.delete(
-            f"/api/v1/profissionais/{uuid4()}"
-        )
-        invalid_uuid = client.delete(
-            "/api/v1/profissionais/not-a-uuid"
-        )
+        response = client.delete(f"/api/v1/profissionais/{profissional_id}")
+        missing = client.delete(f"/api/v1/profissionais/{uuid4()}")
+        invalid_uuid = client.delete("/api/v1/profissionais/not-a-uuid")
 
     assert response.status_code == 204
     assert response.content == b""
     assert missing.status_code == 404
     assert invalid_uuid.status_code == 422
 
-    assert (
-        ErrorResponse.model_validate(missing.json()).error.code
-        == "http_404"
-    )
+    assert ErrorResponse.model_validate(missing.json()).error.code == "http_404"
     assert (
         ErrorResponse.model_validate(invalid_uuid.json()).error.code
         == "validation_error"
@@ -217,10 +210,7 @@ def test_delete_profissional_returns_empty_204(
     with application_schema.connect() as connection:
         row = (
             connection.execute(
-                text(
-                    "SELECT id, ativo FROM cadastro__profissionais "
-                    "WHERE id = :id"
-                ),
+                text("SELECT id, ativo FROM cadastro__profissionais WHERE id = :id"),
                 {"id": profissional_id},
             )
             .mappings()

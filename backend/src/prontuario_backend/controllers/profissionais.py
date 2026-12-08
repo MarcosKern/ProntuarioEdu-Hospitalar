@@ -7,10 +7,12 @@ def criar(dados):
     return profissionais.criar(dados)
 
 
-def listar(limite, deslocamento):
+def listar(limite, deslocamento, nome=None, categoria=None):
     items, total = profissionais.listar_ativos_paginados(
         limite,
         deslocamento,
+        nome,
+        categoria,
     )
 
     return {

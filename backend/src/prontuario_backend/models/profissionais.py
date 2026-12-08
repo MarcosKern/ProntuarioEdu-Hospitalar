@@ -51,24 +51,33 @@ def listar_ativos(limite, deslocamento=0):
     return [dict(row) for row in rows]
 
 
-def listar_ativos_paginados(limite, deslocamento=0):
+def listar_ativos_paginados(limite, deslocamento=0, nome=None, categoria=None):
     _validar_paginacao(limite, deslocamento)
+    filtros = ["ativo = 1"]
+    parametros = {"limite": limite, "deslocamento": deslocamento}
+    if nome is not None:
+        filtros.append("nome = :nome")
+        parametros["nome"] = nome
+    if categoria is not None:
+        filtros.append("categoria = :categoria")
+        parametros["categoria"] = categoria
+    where = " AND ".join(filtros)
 
     with engine().connect() as connection, connection.begin():
         total = connection.execute(
-            text("SELECT COUNT(*) FROM cadastro__profissionais WHERE ativo = 1")
+            text("SELECT COUNT(*) FROM cadastro__profissionais WHERE " + where),
+            parametros,
         ).scalar_one()
         rows = (
             connection.execute(
                 text(
                     SELECT_PROFISSIONAL
-                    + """
-                WHERE ativo = 1
-                ORDER BY nome, id
-                LIMIT :limite OFFSET :deslocamento
-                """
+                    + " WHERE "
+                    + where
+                    + " ORDER BY nome, id "
+                    + "LIMIT :limite OFFSET :deslocamento"
                 ),
-                {"limite": limite, "deslocamento": deslocamento},
+                parametros,
             )
             .mappings()
             .all()

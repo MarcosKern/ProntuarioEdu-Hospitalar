@@ -3,12 +3,36 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from prontuario_backend.views.pagination import PaginationParams
 
 UFS_VALIDAS = {
-    "AC", "AL", "AP", "AM", "BA", "CE", "DF",
-    "ES", "GO", "MA", "MT", "MS", "MG", "PA",
-    "PB", "PR", "PE", "PI", "RJ", "RN", "RS",
-    "RO", "RR", "SC", "SP", "SE", "TO",
+    "AC",
+    "AL",
+    "AP",
+    "AM",
+    "BA",
+    "CE",
+    "DF",
+    "ES",
+    "GO",
+    "MA",
+    "MT",
+    "MS",
+    "MG",
+    "PA",
+    "PB",
+    "PR",
+    "PE",
+    "PI",
+    "RJ",
+    "RN",
+    "RS",
+    "RO",
+    "RR",
+    "SC",
+    "SP",
+    "SE",
+    "TO",
 }
 
 
@@ -24,7 +48,7 @@ def validar_uf(valor):
     return valor
 
 
-class ProfissionalCreate(BaseModel):    
+class ProfissionalCreate(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         hide_input_in_errors=True,
@@ -46,7 +70,6 @@ class ProfissionalCreate(BaseModel):
 
     @field_validator("uf_registro")
     @classmethod
-
     def validar_uf_registro(cls, valor):
         return validar_uf(valor)
 
@@ -82,7 +105,6 @@ class ProfissionalPatch(BaseModel):
 
     @field_validator("uf_registro")
     @classmethod
-
     def validar_uf_registro(cls, valor):
         return validar_uf(valor)
 
@@ -96,3 +118,8 @@ class ProfissionalResponse(BaseModel):
     uf_registro: str | None
     ativo: int
     criado_em: datetime
+
+
+class ProfissionalFilters(PaginationParams):
+    nome: str | None = Field(default=None, max_length=160)
+    categoria: str | None = Field(default=None, max_length=40)

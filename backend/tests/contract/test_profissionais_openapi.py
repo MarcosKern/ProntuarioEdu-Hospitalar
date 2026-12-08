@@ -30,6 +30,15 @@ def test_profissionais_schemas(schema):
     assert response_properties["id"]["format"] == "uuid"
     assert response_properties["criado_em"]["format"] == "date-time"
 
+    listing = schema["paths"]["/api/v1/profissionais"]["get"]
+    parameters = {parameter["name"]: parameter for parameter in listing["parameters"]}
+    for name, max_length in (("nome", 160), ("categoria", 40)):
+        parameter = parameters[name]
+        assert parameter["in"] == "query"
+        assert parameter["required"] is False
+        schema_property = parameter["schema"].get("anyOf", [parameter["schema"]])[0]
+        assert schema_property["maxLength"] == max_length
+
 
 def test_listar_profissionais_retorna_pagina_e_pagina_vazia(monkeypatch):
     rows = [
@@ -56,11 +65,17 @@ def test_listar_profissionais_retorna_pagina_e_pagina_vazia(monkeypatch):
     ]
     calls = []
 
-    def listar(limit, offset):
-        calls.append((limit, offset))
+    def listar(limit, offset, nome=None, categoria=None):
+        calls.append((limit, offset, nome, categoria))
+        filtered = [
+            row
+            for row in rows
+            if (nome is None or row["nome"] == nome)
+            and (categoria is None or row["categoria"] == categoria)
+        ]
         return {
-            "items": rows[offset : offset + limit],
-            "total": len(rows),
+            "items": filtered[offset : offset + limit],
+            "total": len(filtered),
             "limit": limit,
             "offset": offset,
         }
@@ -76,8 +91,19 @@ def test_listar_profissionais_retorna_pagina_e_pagina_vazia(monkeypatch):
             "/api/v1/profissionais",
             params={"limit": 1, "offset": 5},
         )
+        filtered = client.get(
+            "/api/v1/profissionais",
+            params={"nome": "Ana", "categoria": "enfermagem"},
+        )
+        empty_filtered_page = client.get(
+            "/api/v1/profissionais",
+            params={"nome": "Ausente"},
+        )
 
-    assert page.status_code == empty_page.status_code == 200
+    assert all(
+        response.status_code == 200
+        for response in (page, empty_page, filtered, empty_filtered_page)
+    )
     assert page.json()["items"][0]["nome"] == "Bruno"
     assert page.json()["total"] == 2
     assert page.json()["limit"] == 1
@@ -88,7 +114,16 @@ def test_listar_profissionais_retorna_pagina_e_pagina_vazia(monkeypatch):
         "limit": 1,
         "offset": 5,
     }
-    assert calls == [(1, 1), (1, 5)]
+    assert filtered.json()["total"] == 1
+    assert filtered.json()["items"][0]["nome"] == "Ana"
+    assert empty_filtered_page.json()["items"] == []
+    assert empty_filtered_page.json()["total"] == 0
+    assert calls == [
+        (1, 1, None, None),
+        (1, 5, None, None),
+        (20, 0, "Ana", "enfermagem"),
+        (20, 0, "Ausente", None),
+    ]
 
 
 def test_entradas_invalidas_falham_antes_do_controller(monkeypatch):
