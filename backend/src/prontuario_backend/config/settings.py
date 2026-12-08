@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     auth_access_token_minutes: int = Field(default=15, ge=1, le=60)
     auth_refresh_token_days: int = Field(default=7, ge=1, le=30)
     auth_refresh_window_seconds: int = Field(default=60, ge=0, le=3600)
+    atendimento_test_author_id: str | None = None
 
     @model_validator(mode="after")
     def validate_environment(self):
