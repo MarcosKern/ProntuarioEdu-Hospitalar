@@ -41,6 +41,10 @@ def swagger_config(settings: Settings):
                 "description": "Cadastro e consulta de leitos por unidade.",
             },
             {
+                "name": "Profissionais",
+                "description": "Cadastro e consulta de profissionais.",
+            },
+            {
                 "name": "Turmas",
                 "description": "Cadastro e acompanhamento de turmas e seus professores.",
             },
