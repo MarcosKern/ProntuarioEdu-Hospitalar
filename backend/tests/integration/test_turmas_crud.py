@@ -283,7 +283,9 @@ def test_encerrar_turma_preservando_registro(
 
         resultado = encerrar(criada["id"])
 
-        assert resultado is True
+        assert resultado is not None
+        assert resultado["id"] == criada["id"]
+        assert resultado["status"] == "encerrada"
 
         turma = buscar_por_id(criada["id"])
 
@@ -337,7 +339,9 @@ def test_encerrar_turma_preservando_matriculas(
 
         resultado = encerrar(criada["id"])
 
-        assert resultado is True
+        assert resultado is not None
+        assert resultado["id"] == criada["id"]
+        assert resultado["status"] == "encerrada"
 
         turma = buscar_por_id(criada["id"])
 
@@ -387,4 +391,4 @@ def test_encerrar_turma_inexistente(
 ):
     resultado = encerrar(str(uuid4()))
 
-    assert resultado is False
+    assert resultado is None

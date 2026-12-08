@@ -3,10 +3,10 @@
 FROM python:3.12-alpine3.23@sha256:9a7b46da82fe49a9118e0aa7e35ac3b831aa53ad4f4ebf3e16654732bc958a62
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src
 WORKDIR /app
-# Correção publicada no Alpine 3.23-stable; o build falha se o pacote não puder ser instalado.
+# Exige BusyBox corrigido para CVE-2026-140044 e a correção de krb5-libs no Alpine 3.23.
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
-    apk add --no-cache --upgrade krb5-libs=1.22.3-r0
+    apk add --no-cache --upgrade krb5-libs=1.22.3-r0 'busybox>=1.37.0-r31'
 COPY requirements.txt ./
 # CA opcional fornecida por BuildKit para ambientes com proxy corporativo.
 RUN --mount=type=secret,id=proxy_ca \

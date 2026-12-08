@@ -77,6 +77,16 @@ A auditoria consulta o índice de pacotes e não substitui o scan da imagem. `in
 - **Codespaces:** encaminhe a porta HTTP 8001 como **Private** e use `SWAGGER_CODESPACE_URL` exibida pelo script. O script calcula o hostname permitido; não publica MySQL para o navegador.
 - **Proxy com CA no build:** siga o [fluxo de proxy](../README.md#build-com-proxy), usando `prontuario-backend-test` como tag da API; construa o MySQL com `docker compose -f compose.test.yaml build mysql` e inicie o script com `--no-build`.
 
+## Como testar
+
+Os testes de cadastro de atendimentos precisam do MySQL descartável iniciado e configurado por `MYSQL_TEST_URL` e `MYSQL_TEST_ALLOW_RESET` em `.env.test`. Eles criam pacientes fictícios, unidade e usuário de teste, além das tabelas referenciadas e respectivas FKs. A cobertura inclui criação e leitura com os vínculos, isolamento entre dois pacientes, paciente não fictício, unidade/autor inexistentes e atualização exclusiva de `diagnostico_resumo`, inclusive para `null`.
+
+De `backend/`, execute:
+
+```bash
+python -m dotenv -f .env.test run -- python -m pytest -q tests/integration/test_atendimentos_cadastro.py
+```
+
 ### Login manual nesse stack
 
 Por padrão não há chave JWT, usuário ou senha administrativa da aplicação: saúde/docs funcionam, mas login retorna 503. Credenciais SQL não autenticam usuários do ProntuarioEdu.

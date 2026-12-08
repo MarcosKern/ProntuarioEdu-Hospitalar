@@ -10,7 +10,12 @@ CATALOGS = [
         "Contextos assistenciais",
         "ContextoAssistencial",
     ),
+    ("/api/v1/profissionais", "Profissionais", "Profissional"),
 ]
+LEITO_PATHS = {
+    "/api/v1/unidades/{unidade_id}/leitos",
+    "/api/v1/leitos/{id}",
+}
 
 AUTH_OPERATION_ERRORS = {
     "login": {"400", "401", "415"},
@@ -48,6 +53,30 @@ OPERATIONS = {
         "desativar_unidade",
         None,
         204,
+        None,
+    ),
+    ("/api/v1/unidades/{unidade_id}/leitos", "post"): (
+        "criar_leito",
+        "LeitoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/unidades/{unidade_id}/leitos", "get"): (
+        "listar_leitos",
+        "PageResponse_LeitoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/leitos/{id}", "get"): (
+        "buscar_leito",
+        "LeitoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/leitos/{id}", "patch"): (
+        "atualizar_leito",
+        "LeitoResponse",
+        200,
         None,
     ),
     ("/api/v1/medicamentos", "post"): (
@@ -108,6 +137,56 @@ OPERATIONS = {
         "desativar_contexto_assistencial",
         None,
         204,
+        None,
+    ),
+    ("/api/v1/profissionais", "post"): (
+        "criar_profissional",
+        "ProfissionalResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/profissionais", "get"): (
+        "listar_profissionais",
+        "PageResponse_ProfissionalResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/profissionais/{id}", "get"): (
+        "buscar_profissional",
+        "ProfissionalResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/profissionais/{id}", "patch"): (
+        "atualizar_profissional",
+        "ProfissionalResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/profissionais/{id}", "delete"): (
+        "desativar_profissional",
+        None,
+        204,
+        None,
+    ),
+    ("/api/v1/turmas", "post"): ("criar_turma", "TurmaResponse", 201, None),
+    ("/api/v1/turmas", "get"): (
+        "listar_turmas",
+        "PageResponse_TurmaResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/turmas/{id}", "get"): ("buscar_turma", "TurmaResponse", 200, None),
+    ("/api/v1/turmas/{id}", "patch"): (
+        "atualizar_turma",
+        "TurmaResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/turmas/{id}/encerramento", "post"): (
+        "encerrar_turma",
+        "TurmaResponse",
+        200,
         None,
     ),
     ("/api/v1/me", "get"): (
@@ -188,6 +267,28 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         if method == "post" and tag in ("Unidades", "Contextos assistenciais"):
             errors.add("409")
         break
+    if path in LEITO_PATHS:
+        assert operation["tags"] == ["Leitos"]
+        errors.add("404")
+        errors.add("422")
+        parameter = next(
+            item for item in operation["parameters"] if item["in"] == "path"
+        )
+        assert parameter["schema"]["format"] == "uuid"
+        if method in ("post", "patch"):
+            errors.add("415")
+            errors.add("409")
+    if path.startswith("/api/v1/turmas"):
+        errors.add("422")
+        if path == "/api/v1/turmas" and method == "post":
+            errors.update({"404", "409"})
+        elif path == "/api/v1/turmas":
+            pass
+        else:
+            errors.add("404")
+            (parameter,) = operation["parameters"]
+            assert (parameter["name"], parameter["in"]) == ("id", "path")
+            assert parameter["schema"]["format"] == "uuid"
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
