@@ -119,6 +119,10 @@ def test_buscar_e_listar_separam_pacientes_e_ordenam(atendimentos_schema):
         atendimentos_a[1]["id"],
         atendimentos_a[0]["id"],
     ]
+    assert [row["id"] for row in lista_b] == [
+        atendimentos_b[1]["id"],
+        atendimentos_b[0]["id"],
+    ]
     assert {row["paciente_id"] for row in lista_a} == {paciente_a}
     assert {row["paciente_id"] for row in lista_b} == {paciente_b}
     pagina_vazia, total = listar_por_paciente_paginada(paciente_a, 1, 2)

@@ -309,4 +309,6 @@ def _validar_paginacao(limite, deslocamento):
         or not isinstance(deslocamento, int)
         or not 0 <= deslocamento <= 100000
     ):
-        raise ValueError("Deslocamento da listagem deve ser um inteiro entre 0 e 100000")
+        raise ValueError(
+            "Deslocamento da listagem deve ser um inteiro entre 0 e 100000"
+        )
