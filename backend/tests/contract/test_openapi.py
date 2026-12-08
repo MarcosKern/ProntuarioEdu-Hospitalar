@@ -139,7 +139,7 @@ OPERATIONS = {
         204,
         None,
     ),
-        ("/api/v1/profissionais", "post"): (
+    ("/api/v1/profissionais", "post"): (
         "criar_profissional",
         "ProfissionalResponse",
         201,

@@ -17,8 +17,8 @@ from prontuario_backend.routes.contextos_assistenciais import (
 )
 from prontuario_backend.routes.leitos import router as leitos_router
 from prontuario_backend.routes.medicamentos import router as medicamentos_router
-from prontuario_backend.routes.unidades import router as unidades_router
 from prontuario_backend.routes.profissionais import router as profissionais_router
+from prontuario_backend.routes.unidades import router as unidades_router
 from prontuario_backend.views.errors import error_body
 
 
