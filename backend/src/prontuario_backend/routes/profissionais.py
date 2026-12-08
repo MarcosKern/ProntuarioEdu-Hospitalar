@@ -38,7 +38,7 @@ def criar_profissional(payload: ProfissionalCreate):
     summary="Listar profissionais ativos",
     description=(
         "Lista profissionais ativos com filtros opcionais por nome e categoria "
-        "e paginação; os filtros usam correspondência exata."
+        "e paginação; os filtros procuram o texto informado."
     ),
     operation_id="listar_profissionais",
 )

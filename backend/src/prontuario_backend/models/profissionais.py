@@ -1,8 +1,14 @@
+"""Consultas e operações do cadastro de profissionais no MySQL."""
+
 from uuid import uuid4
 
 from sqlalchemy import text
 
 from prontuario_backend.config.database import engine
+
+DEFAULT_LIMIT = 20
+MAX_LIMIT = 100
+MAX_OFFSET = 100000
 
 SELECT_PROFISSIONAL = """
 SELECT id, nome, categoria, conselho, numero_registro, uf_registro, ativo, criado_em
@@ -29,53 +35,40 @@ def buscar_por_id(profissional_id):
         return _buscar_por_id(connection, profissional_id)
 
 
-def listar_ativos(limite, deslocamento=0):
-    _validar_paginacao(limite, deslocamento)
+def listar_ativos(limite=DEFAULT_LIMIT, deslocamento=0):
+    return listar_ativos_paginados(limite, deslocamento)[0]
 
-    with engine().connect() as connection:
+
+def listar_ativos_paginados(
+    limite=DEFAULT_LIMIT, deslocamento=0, nome=None, categoria=None
+):
+    _validar_paginacao(limite, deslocamento)
+    where, parametros = _filtros(nome, categoria)
+    parametros.update({"limite": limite, "deslocamento": deslocamento})
+
+    with engine().connect() as connection, connection.begin():
+        total = connection.execute(
+            text(
+                "SELECT COUNT(*) FROM cadastro__profissionais WHERE ativo = 1" + where
+            ),
+            {
+                key: value
+                for key, value in parametros.items()
+                if key not in {"limite", "deslocamento"}
+            },
+        ).scalar_one()
         rows = (
             connection.execute(
                 text(
                     SELECT_PROFISSIONAL
                     + """
                 WHERE ativo = 1
+                """
+                    + where
+                    + """
                 ORDER BY nome, id
                 LIMIT :limite OFFSET :deslocamento
                 """
-                ),
-                {"limite": limite, "deslocamento": deslocamento},
-            )
-            .mappings()
-            .all()
-        )
-    return [dict(row) for row in rows]
-
-
-def listar_ativos_paginados(limite, deslocamento=0, nome=None, categoria=None):
-    _validar_paginacao(limite, deslocamento)
-    filtros = ["ativo = 1"]
-    parametros = {"limite": limite, "deslocamento": deslocamento}
-    if nome is not None:
-        filtros.append("nome = :nome")
-        parametros["nome"] = nome
-    if categoria is not None:
-        filtros.append("categoria = :categoria")
-        parametros["categoria"] = categoria
-    where = " AND ".join(filtros)
-
-    with engine().connect() as connection, connection.begin():
-        total = connection.execute(
-            text("SELECT COUNT(*) FROM cadastro__profissionais WHERE " + where),
-            parametros,
-        ).scalar_one()
-        rows = (
-            connection.execute(
-                text(
-                    SELECT_PROFISSIONAL
-                    + " WHERE "
-                    + where
-                    + " ORDER BY nome, id "
-                    + "LIMIT :limite OFFSET :deslocamento"
                 ),
                 parametros,
             )
@@ -148,12 +141,28 @@ def desativar(profissional_id):
         return _buscar_por_id(connection, profissional_id)
 
 
+def _filtros(nome, categoria):
+    partes = []
+    parametros = {}
+    if nome is not None:
+        partes.append(" AND nome LIKE :nome ESCAPE '!'")
+        parametros["nome"] = f"%{_literal_busca(nome)}%"
+    if categoria is not None:
+        partes.append(" AND categoria LIKE :categoria ESCAPE '!'")
+        parametros["categoria"] = f"%{_literal_busca(categoria)}%"
+    return "".join(partes), parametros
+
+
+def _literal_busca(valor):
+    return str(valor).replace("!", "!!").replace("%", "!%").replace("_", "!_")
+
+
 def _validar_paginacao(limite, deslocamento):
-    if isinstance(limite, bool) or not isinstance(limite, int) or limite < 0:
-        raise ValueError("Limite da listagem deve ser um inteiro não negativo")
-    if (
-        isinstance(deslocamento, bool)
-        or not isinstance(deslocamento, int)
-        or deslocamento < 0
-    ):
-        raise ValueError("Deslocamento da listagem deve ser um inteiro não negativo")
+    if isinstance(limite, bool) or not isinstance(limite, int):
+        raise TypeError("Limite da listagem deve ser um inteiro")
+    if isinstance(deslocamento, bool) or not isinstance(deslocamento, int):
+        raise TypeError("Deslocamento da listagem deve ser um inteiro")
+    if limite <= 0 or limite > MAX_LIMIT:
+        raise ValueError("Limite da listagem deve estar entre 1 e 100")
+    if deslocamento < 0 or deslocamento > MAX_OFFSET:
+        raise ValueError("Deslocamento da listagem deve estar entre 0 e 100000")

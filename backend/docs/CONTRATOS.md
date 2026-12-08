@@ -167,7 +167,7 @@ O código é único. A listagem conta e retorna somente contextos ativos, ordena
 | Método e caminho | Entrada | Sucesso | Erros específicos |
 | --- | --- | --- | --- |
 | `POST /api/v1/profissionais` | JSON `nome` (até 160) e `categoria` (até 40) obrigatórios; campos de registro opcionais | 201, objeto criado | 422 entrada inválida |
-| `GET /api/v1/profissionais` | Query `limit`, `offset`, `nome` e `categoria`; os filtros de nome e categoria usam correspondência exata | 200, página de profissionais ativos | 422 filtro ou paginação inválida |
+| `GET /api/v1/profissionais` | Query `limit`, `offset`, `nome` e `categoria`; nome e categoria filtram pelo texto informado | 200, página de profissionais ativos | 422 filtro ou paginação inválida |
 | `GET /api/v1/profissionais/{id}` | `id` UUID | 200, objeto consultado | 404 não encontrado; 422 UUID inválido |
 | `PATCH /api/v1/profissionais/{id}` | JSON parcial com os campos permitidos; campos extras recusados | 200, objeto atualizado | 404 não encontrado; 422 entrada inválida |
 | `DELETE /api/v1/profissionais/{id}` | `id` UUID | 204, sem corpo; mantém o registro com `ativo=0` | 404 não encontrado; 422 UUID inválido |
