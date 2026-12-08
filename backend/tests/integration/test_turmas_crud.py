@@ -10,7 +10,7 @@ from prontuario_backend.models.turmas import (
     buscar_por_id,
     criar,
     encerrar,
-    listar,
+    listar_paginadas,
 )
 
 
@@ -206,11 +206,12 @@ def test_listar_turmas(mysql_url, application_schema):
 
         criada = criar(dados)
 
-        resultado = listar()
+        resultado, total = listar_paginadas(100, 0)
 
         ids = [turma["id"] for turma in resultado]
 
         assert criada["id"] in ids
+        assert total == len(resultado)
 
     finally:
         if "criada" in locals() and criada:
