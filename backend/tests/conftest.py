@@ -79,13 +79,13 @@ TABLES = [
 @pytest.fixture
 def application_schema(mysql_url):
     backend = Path(__file__).resolve().parents[1]
-    command.upgrade(Config(str(backend / "alembic.ini")), "head")
     db = engine()
-    with db.begin() as connection:
-        create_domain_tables(connection, *TABLES)
     try:
+        command.upgrade(Config(str(backend / "alembic.ini")), "head")
+        with db.begin() as connection:
+            create_domain_tables(connection, *TABLES)
         yield db
     finally:
         with db.begin() as connection:
             for table in reversed(TABLES):
-                connection.execute(text("DROP TABLE " + table))
+                connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
