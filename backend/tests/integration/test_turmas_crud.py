@@ -312,6 +312,7 @@ def test_encerrar_turma_preservando_matriculas(
         dados = nova_turma(professor_id)
 
         criada = criar(dados)
+        matricula_id = str(uuid4())
 
         with engine().begin() as connection:
             connection.execute(
@@ -328,7 +329,7 @@ def test_encerrar_turma_preservando_matriculas(
                     )
                 """),
                 {
-                    "id": str(uuid4()),
+                    "id": matricula_id,
                     "turma_id": criada["id"],
                     "aluno_id": aluno_id,
                 },
@@ -338,23 +339,36 @@ def test_encerrar_turma_preservando_matriculas(
 
         assert resultado is True
 
+        turma = buscar_por_id(criada["id"])
+
+        assert turma is not None
+        assert turma["status"] == "encerrada"
+
         with engine().connect() as connection:
             matricula = (
                 connection.execute(
                     text("""
-                        SELECT id, turma_id, aluno_id, status
+                        SELECT
+                            id,
+                            turma_id,
+                            aluno_id,
+                            status,
+                            saiu_em
                         FROM cadastro__turma_alunos
-                        WHERE turma_id = :turma_id
+                        WHERE id = :id
                     """),
-                    {"turma_id": criada["id"]},
+                    {"id": matricula_id},
                 )
                 .mappings()
                 .one_or_none()
             )
 
         assert matricula is not None
+        assert matricula["id"] == matricula_id
         assert matricula["turma_id"] == criada["id"]
         assert matricula["aluno_id"] == aluno_id
+        assert matricula["status"] == "ativo"
+        assert matricula["saiu_em"] is None
 
     finally:
         if "criada" in locals() and criada:
