@@ -65,25 +65,27 @@ TABLES = [
     "cadastro__unidades",
     "cadastro__profissionais",
     "cadastro__usuarios",
+    "cadastro__turmas",
     "cadastro__perfis",
     "cadastro__permissoes",
     "cadastro__perfil_permissao",
     "cadastro__usuario_perfil",
     "cadastro__sessoes_usuario",
     "cadastro__pacientes",
+    "cadastro__turma_alunos",
 ]
 
 
 @pytest.fixture
 def application_schema(mysql_url):
     backend = Path(__file__).resolve().parents[1]
-    command.upgrade(Config(str(backend / "alembic.ini")), "head")
     db = engine()
-    with db.begin() as connection:
-        create_domain_tables(connection, *TABLES)
     try:
+        command.upgrade(Config(str(backend / "alembic.ini")), "head")
+        with db.begin() as connection:
+            create_domain_tables(connection, *TABLES)
         yield db
     finally:
         with db.begin() as connection:
             for table in reversed(TABLES):
-                connection.execute(text("DROP TABLE " + table))
+                connection.execute(text("DROP TABLE IF EXISTS " + table))

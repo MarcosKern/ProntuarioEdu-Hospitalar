@@ -4,38 +4,10 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from tests.schema import create_domain_tables
 
-from prontuario_backend.config.database import engine
 from prontuario_backend.config.settings import get_settings
 from prontuario_backend.main import create_app
 from prontuario_backend.views.errors import ErrorResponse
-
-
-@pytest.fixture
-def atendimentos_schema(application_schema):
-    db = engine()
-    with db.begin() as connection:
-        connection.execute(text("DROP TABLE IF EXISTS cadastro__atendimentos"))
-        connection.execute(text("DROP TABLE IF EXISTS cadastro__turmas"))
-        connection.execute(
-            text("DROP TABLE IF EXISTS assistencial__contextos_assistenciais")
-        )
-        create_domain_tables(
-            connection,
-            "cadastro__turmas",
-            "assistencial__contextos_assistenciais",
-            "cadastro__atendimentos",
-        )
-
-    yield db
-
-    with db.begin() as connection:
-        connection.execute(text("DROP TABLE IF EXISTS cadastro__atendimentos"))
-        connection.execute(text("DROP TABLE IF EXISTS cadastro__turmas"))
-        connection.execute(
-            text("DROP TABLE IF EXISTS assistencial__contextos_assistenciais")
-        )
 
 
 @pytest.fixture

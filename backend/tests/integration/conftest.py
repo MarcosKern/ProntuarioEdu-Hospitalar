@@ -8,6 +8,25 @@ from prontuario_backend.config.database import engine
 
 
 @pytest.fixture
+def atendimentos_schema(application_schema):
+    db = engine()
+    tables = (
+        "cadastro__atendimentos",
+        "assistencial__contextos_assistenciais",
+    )
+    try:
+        with db.begin() as connection:
+            for table in tables:
+                connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+            create_domain_tables(connection, *reversed(tables))
+        yield db
+    finally:
+        with db.begin() as connection:
+            for table in tables:
+                connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+
+
+@pytest.fixture
 def unidades(application_schema):
     rows = [
         {

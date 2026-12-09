@@ -1,6 +1,5 @@
 import pytest
 from sqlalchemy import text
-from tests.schema import create_domain_tables
 
 from prontuario_backend.models.turmas import buscar_por_codigo, listar_paginadas
 
@@ -26,32 +25,43 @@ TURMAS = (
 
 @pytest.fixture
 def turmas_select(application_schema):
-    with application_schema.begin() as connection:
-        connection.execute(
-            text(
-                """
-                INSERT INTO cadastro__usuarios (id, nome, login, provedor)
-                VALUES (:id, 'Professor de teste', 'turmas-select-professor', 'test')
-                """
-            ),
-            {"id": PROFESSOR_ID},
-        )
-        create_domain_tables(connection, "cadastro__turmas")
-        connection.execute(
-            text(
-                """
-                INSERT INTO cadastro__turmas (id, codigo, nome, professor_id)
-                VALUES (:id, :codigo, :nome, :professor_id)
-                """
-            ),
-            [row | {"professor_id": PROFESSOR_ID} for row in TURMAS],
-        )
-
     try:
+        with application_schema.begin() as connection:
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO cadastro__usuarios (id, nome, login, provedor)
+                    VALUES (:id, 'Professor de teste', 'turmas-select-professor', 'test')
+                    """
+                ),
+                {"id": PROFESSOR_ID},
+            )
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO cadastro__turmas (id, codigo, nome, professor_id)
+                    VALUES (:id, :codigo, :nome, :professor_id)
+                    """
+                ),
+                [row | {"professor_id": PROFESSOR_ID} for row in TURMAS],
+            )
         yield
     finally:
         with application_schema.begin() as connection:
-            connection.execute(text("DROP TABLE IF EXISTS cadastro__turmas"))
+            connection.execute(
+                text(
+                    """
+                    DELETE FROM cadastro__turma_alunos
+                    WHERE turma_id IN (
+                        SELECT id FROM cadastro__turmas
+                        WHERE codigo LIKE 'TURMA-SELECT-%'
+                    )
+                    """
+                )
+            )
+            connection.execute(
+                text("DELETE FROM cadastro__turmas WHERE codigo LIKE 'TURMA-SELECT-%'")
+            )
             connection.execute(
                 text("DELETE FROM cadastro__usuarios WHERE id = :id"),
                 {"id": PROFESSOR_ID},
