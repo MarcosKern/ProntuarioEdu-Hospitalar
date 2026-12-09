@@ -66,13 +66,13 @@ TABLES = [
     "cadastro__profissionais",
     "cadastro__usuarios",
     "cadastro__turmas",
+    "cadastro__turma_alunos",
     "cadastro__perfis",
     "cadastro__permissoes",
     "cadastro__perfil_permissao",
     "cadastro__usuario_perfil",
     "cadastro__sessoes_usuario",
     "cadastro__pacientes",
-    "cadastro__turma_alunos",
 ]
 
 
@@ -88,4 +88,4 @@ def application_schema(mysql_url):
     finally:
         with db.begin() as connection:
             for table in reversed(TABLES):
-                connection.execute(text("DROP TABLE IF EXISTS " + table))
+                connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))

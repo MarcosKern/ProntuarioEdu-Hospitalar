@@ -41,13 +41,15 @@ def turmas(application_schema):
                     DELETE FROM cadastro__turma_alunos
                     WHERE turma_id IN (
                         SELECT id FROM cadastro__turmas
-                        WHERE codigo LIKE 'TURMA-HTTP-%'
+                        WHERE codigo LIKE :prefix
                     )
                     """
-                )
+                ),
+                {"prefix": "TURMA-HTTP-%"},
             )
             connection.execute(
-                text("DELETE FROM cadastro__turmas WHERE codigo LIKE 'TURMA-HTTP-%'")
+                text("DELETE FROM cadastro__turmas WHERE codigo LIKE :prefix"),
+                {"prefix": "TURMA-HTTP-%"},
             )
             connection.execute(
                 text(
