@@ -3,7 +3,6 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from tests.schema import create_domain_tables
 
 from prontuario_backend.main import create_app
 from prontuario_backend.views.errors import ErrorResponse
@@ -33,11 +32,25 @@ def turmas(application_schema):
                         "login": f"turmas-professor-{index}",
                     },
                 )
-            create_domain_tables(connection, "cadastro__turmas")
         yield {"professores": PROFESSORES}
     finally:
         with application_schema.begin() as connection:
-            connection.execute(text("DROP TABLE IF EXISTS cadastro__turmas"))
+            connection.execute(
+                text(
+                    """
+                    DELETE FROM cadastro__turma_alunos
+                    WHERE turma_id IN (
+                        SELECT id FROM cadastro__turmas
+                        WHERE codigo LIKE :prefix
+                    )
+                    """
+                ),
+                {"prefix": "TURMA-HTTP-%"},
+            )
+            connection.execute(
+                text("DELETE FROM cadastro__turmas WHERE codigo LIKE :prefix"),
+                {"prefix": "TURMA-HTTP-%"},
+            )
             connection.execute(
                 text(
                     "DELETE FROM cadastro__usuarios WHERE id IN (:id_a, :id_b, :id_c)"
