@@ -189,6 +189,7 @@ Payload de criação de um profissional fictício.
 A resposta contém `id` como UUID, `nome`, `categoria`, `conselho`, `numero_registro`, `uf_registro`, `ativo` e `criado_em`. Os campos de registro podem ser `null`.
 
 A listagem inclui somente profissionais ativos e ordena por `nome, id`. A contagem utiliza o mesmo critério da listagem. PATCH preserva os campos omitidos, exige ao menos um campo e não permite `null` em `nome` ou `categoria`. Os campos de registro aceitam `null` explícito para limpar seus valores. Nomes iguais são permitidos.
+
 ### Turmas
 
 | Método e caminho | Entrada | Sucesso | Erros específicos |
@@ -206,6 +207,31 @@ Payload fictício de criação:
 ```
 
 O filtro por professor é aplicado tanto à contagem quanto aos itens. A listagem usa a ordenação fixa `nome, id`; páginas vazias retornam 200. PATCH preserva código e professor; `periodo` pode ser enviado como `null` para limpar o valor. Encerrar é idempotente e não remove dados.
+
+
+### Atendimentos
+
+As rotas de atendimentos estão disponíveis somente em desenvolvimento e testes. A integração com autenticação e autorização existente fica para a Prioridade 5. Para criar episódios, configure `ATENDIMENTO_TEST_AUTHOR_ID` com o UUID de um usuário local ativo já existente no banco selecionado. A API não cria nem reativa esse usuário, e o cliente não pode informar autoria no JSON. Sem uma identidade local válida, o POST retorna 503.
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
+| --- | --- | --- | --- |
+| `POST /api/v1/pacientes/{paciente_id}/atendimentos` | UUID do paciente na URL; JSON com `unidade_id`, `tipo_atendimento` (1–30) e `admissao_em` ISO 8601 com fuso | 201, episódio criado | 404 paciente/unidade inexistentes ou fora do escopo fictício; 422 entrada inválida; 503 identidade local não configurada |
+| `GET /api/v1/pacientes/{paciente_id}/atendimentos` | Query `limit`, `offset`, `tipo_atendimento` e `status` opcionais | 200, página de episódios fictícios | 404 paciente inexistente ou fora do escopo fictício; 422 query inválida |
+| `GET /api/v1/atendimentos/{id}` | `id` UUID | 200, episódio consultado | 404 não encontrado ou fora do escopo fictício; 422 UUID inválido |
+| `PATCH /api/v1/atendimentos/{id}` | JSON com `diagnostico_resumo` textual ou `null`; campos extras recusados | 200, episódio atualizado | 404 não encontrado ou fora do escopo fictício; 422 entrada inválida |
+
+O POST normaliza a admissão para UTC antes de gravar em `DATETIME(6)`; as respostas representam o horário com fuso UTC. A listagem ordena por admissão decrescente e usa os mesmos filtros na contagem e nos itens. Uma página vazia para paciente fictício existente retorna 200. GET e PATCH por ID não expõem nem alteram episódios vinculados a pacientes não fictícios. PATCH aceita `null` para limpar o resumo, mas não aceita corpo vazio nem outras propriedades.
+
+Exemplo de criação:
+
+```json
+{
+  "unidade_id": "fcf58226-0d94-4ba3-9b82-074890cc648e",
+  "tipo_atendimento": "consulta",
+  "admissao_em": "2026-11-18T09:00:00-03:00"
+}
+```
+
 
 ## Testes e acompanhamento
 
