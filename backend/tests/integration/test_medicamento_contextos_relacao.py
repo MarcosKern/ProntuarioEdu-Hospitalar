@@ -87,9 +87,7 @@ def test_associar_lista_contextos_vigentes_por_medicamento(
         contexto_b["id"],
         orientacao_operacional="Orientacao B",
     )
-    associacao_outro_medicamento = associar(
-        medicamento_b["id"], contexto_a["id"]
-    )
+    associacao_outro_medicamento = associar(medicamento_b["id"], contexto_a["id"])
 
     assert associacao_a["versao"] == 1
     assert associacao_b["versao"] == 1
@@ -103,9 +101,9 @@ def test_associar_lista_contextos_vigentes_por_medicamento(
     assert rows[0]["contexto_nome"] == contexto_a["nome"]
     assert rows[0]["descricao_aplicacao_padrao"] == "Descricao A"
     assert rows[1]["orientacao_operacional"] == "Orientacao B"
-    assert [row["contexto_id"] for row in listar_por_medicamento(medicamento_b["id"])] == [
-        contexto_a["id"]
-    ]
+    assert [
+        row["contexto_id"] for row in listar_por_medicamento(medicamento_b["id"])
+    ] == [contexto_a["id"]]
 
 
 def test_associar_nao_permite_repetir_par_e_versao(catalogos_medicamento_contexto):
@@ -184,20 +182,24 @@ def test_desabilitar_ultima_versao_nao_reativa_anterior(
     assert desabilitada["habilitado"] == 0
     assert listar_por_medicamento(medicamento["id"]) == []
     with engine().connect() as connection:
-        historico = connection.execute(
-            text(
-                f"""
+        historico = (
+            connection.execute(
+                text(
+                    f"""
 SELECT id, habilitado
 FROM `{RELACAO}`
 WHERE medicamento_id = :medicamento_id AND contexto_id = :contexto_id
 ORDER BY versao
 """
-            ),
-            {
-                "medicamento_id": medicamento["id"],
-                "contexto_id": contexto["id"],
-            },
-        ).mappings().all()
+                ),
+                {
+                    "medicamento_id": medicamento["id"],
+                    "contexto_id": contexto["id"],
+                },
+            )
+            .mappings()
+            .all()
+        )
 
     assert historico[0]["id"] == anterior["id"]
     assert historico[0]["habilitado"] == 1
