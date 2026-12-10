@@ -49,8 +49,14 @@ def swagger_config(settings: Settings):
                 "description": "Cadastro e acompanhamento de turmas e seus professores.",
             },
             {
+            {
+                "name": "Agendamentos",
+                "description": "Cadastro, consulta e reagendamento de consultas fictícias.",
+            },
+            {
                 "name": "Atendimentos",
                 "description": "Abertura e consulta de atendimentos de pacientes fictícios.",
+            },
             },
         ],
         "swagger_ui_parameters": {

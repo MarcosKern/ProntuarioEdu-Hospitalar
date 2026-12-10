@@ -189,27 +189,7 @@ OPERATIONS = {
         200,
         None,
     ),
-    ("/api/v1/pacientes/{paciente_id}/atendimentos", "post"): (
-        "criar_atendimento",
-        "AtendimentoResponse",
-        201,
-        None,
-    ),
-    ("/api/v1/pacientes/{paciente_id}/atendimentos", "get"): (
-        "listar_atendimentos_por_paciente",
-        "PageResponse_AtendimentoResponse_",
-        200,
-        None,
-    ),
-    ("/api/v1/atendimentos/{id}", "get"): (
-        "buscar_atendimento",
-        "AtendimentoResponse",
-        200,
-        None,
-    ),
-    ("/api/v1/atendimentos/{id}", "patch"): (
-        "atualizar_resumo_atendimento",
-        "AtendimentoResponse",
+ main
         200,
         None,
     ),
@@ -302,6 +282,16 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         if method in ("post", "patch"):
             errors.add("415")
             errors.add("409")
+    if path.startswith("/api/v1/agendamentos"):
+        errors.add("422")
+        if path == "/api/v1/agendamentos" and method == "post":
+            errors.add("404")
+        elif path != "/api/v1/agendamentos":
+            errors.add("404")
+            (parameter,) = operation["parameters"]
+            assert (parameter["name"], parameter["in"]) == ("id", "path")
+            assert parameter["schema"]["format"] == "uuid"
+
     if path.startswith("/api/v1/turmas"):
         errors.add("422")
         if path == "/api/v1/turmas" and method == "post":

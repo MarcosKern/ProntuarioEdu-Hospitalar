@@ -11,6 +11,7 @@ from starlette.responses import JSONResponse, Response
 from prontuario_backend.config.http import SecurityMiddleware
 from prontuario_backend.config.settings import get_settings
 from prontuario_backend.config.swagger import enable_bearer_token_input, swagger_config
+from prontuario_backend.routes.agendamentos import router as agendamentos_router
 from prontuario_backend.routes.api import router
 from prontuario_backend.routes.atendimentos import router as atendimentos_router
 from prontuario_backend.routes.contextos_assistenciais import (
@@ -69,7 +70,9 @@ def create_app() -> FastAPI:
         app.include_router(unidades_router)
         app.include_router(contextos_assistenciais_router)
         app.include_router(leitos_router)
+        app.include_router(agendamentos_router)
         app.include_router(profissionais_router)
+        main
 
         @app.get("/metrics", include_in_schema=False)
         def metrics():
