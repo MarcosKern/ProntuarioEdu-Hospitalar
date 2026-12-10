@@ -7,17 +7,93 @@ from sqlalchemy import text
 from prontuario_backend.config.database import engine
 
 
-def buscar_cadastro_por_id(id):
-    query = text("""
-        SELECT id, nome, login, email, ativo
-        FROM cadastro__usuarios
-        WHERE id = :id
-    """)
+PUBLIC_CADASTRO_SELECT = """
+    SELECT id, nome, login, email, ativo
+    FROM cadastro__usuarios
+"""
 
-    with engine().connect() as connection:
-        cadastro = connection.execute(query, {"id": id}).mappings().one_or_none()
 
+def _buscar_cadastro_por_id(connection, usuario_id):
+    cadastro = (
+        connection.execute(
+            text(PUBLIC_CADASTRO_SELECT + " WHERE id = :id"),
+            {"id": usuario_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
     return dict(cadastro) if cadastro else None
+
+
+def buscar_cadastro_por_id(id):
+    with engine().connect() as connection:
+        return _buscar_cadastro_por_id(connection, id)
+
+
+def criar_cadastro_local(dados, password_hash):
+    if not isinstance(password_hash, str) or not password_hash.startswith("scrypt$"):
+        raise ValueError("O cadastro exige um hash scrypt, nunca a senha em texto")
+
+    usuario_id = str(uuid4())
+    with engine().begin() as connection:
+        connection.execute(
+            text("""
+                INSERT INTO cadastro__usuarios
+                    (id, nome, login, email, hash_senha, provedor,
+                     senha_alterada_em)
+                VALUES
+                    (:id, :nome, :login, :email, :hash_senha, 'local',
+                     UTC_TIMESTAMP(6))
+            """),
+            {
+                "id": usuario_id,
+                "nome": dados["nome"],
+                "login": dados["login"],
+                "email": dados.get("email") or None,
+                "hash_senha": password_hash,
+            },
+        )
+        return _buscar_cadastro_por_id(connection, usuario_id)
+
+
+def atualizar_cadastro(usuario_id, dados):
+    if not isinstance(usuario_id, str) or not usuario_id:
+        return None
+    campos = {"nome", "email"}
+    if not dados or not set(dados).issubset(campos):
+        raise ValueError("Atualização deve conter nome e/ou email")
+
+    with engine().begin() as connection:
+        if _buscar_cadastro_por_id(connection, usuario_id) is None:
+            return None
+        assignments = ", ".join(f"{campo} = :{campo}" for campo in dados)
+        parametros = dict(dados)
+        parametros["id"] = usuario_id
+        connection.execute(
+            text(
+                f"UPDATE cadastro__usuarios SET {assignments} WHERE id = :id"
+            ),
+            parametros,
+        )
+        return _buscar_cadastro_por_id(connection, usuario_id)
+
+
+def desativar_cadastro(usuario_id):
+    if not isinstance(usuario_id, str) or not usuario_id:
+        return None
+
+    with engine().begin() as connection:
+        if _buscar_cadastro_por_id(connection, usuario_id) is None:
+            return None
+        connection.execute(
+            text("""
+                UPDATE cadastro__usuarios
+                SET ativo = 0
+                WHERE id = :id
+            """),
+            {"id": usuario_id},
+        )
+        return _buscar_cadastro_por_id(connection, usuario_id)
 
 
 def listar_cadastros(limite, deslocamento, ativo=None):
