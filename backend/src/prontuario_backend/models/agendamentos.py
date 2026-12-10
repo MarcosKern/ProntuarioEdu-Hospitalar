@@ -258,20 +258,20 @@ def criar(dados):
     agendamento_id = str(uuid4())
 
     with engine().begin() as connection:
-        paciente = connection.execute(
-            text(
-                "SELECT ficticio FROM cadastro__pacientes WHERE id = :id"
-            ),
-            {"id": paciente_id},
-        ).mappings().one_or_none()
+        paciente = (
+            connection.execute(
+                text("SELECT ficticio FROM cadastro__pacientes WHERE id = :id"),
+                {"id": paciente_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
 
         if paciente is None:
             raise ValueError("Paciente não encontrado")
 
         if paciente["ficticio"] != 1:
-            raise ValueError(
-                "Somente pacientes fictícios podem receber agendamentos"
-            )
+            raise ValueError("Somente pacientes fictícios podem receber agendamentos")
 
         connection.execute(
             text(
@@ -317,9 +317,7 @@ def reagendar(agendamento_id, inicio, fim=None):
     )
 
     fim_normalizado = (
-        _normalizar_data_hora(fim, "Fim previsto")
-        if fim is not None
-        else None
+        _normalizar_data_hora(fim, "Fim previsto") if fim is not None else None
     )
 
     with engine().begin() as connection:

@@ -29,9 +29,7 @@ def agendamentos_schema(atendimentos_schema):
 
     finally:
         with db.begin() as connection:
-            connection.execute(
-                text("DROP TABLE IF EXISTS assistencial__agendamentos")
-            )
+            connection.execute(text("DROP TABLE IF EXISTS assistencial__agendamentos"))
 
 
 def criar_dependencias(connection, ficticio=1):
