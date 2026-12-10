@@ -12,7 +12,6 @@ from prontuario_backend.models.users import (
     desativar_cadastro,
 )
 
-
 PASSWORD = "Senha-Ficticia-123"
 
 
