@@ -10,7 +10,7 @@ from prontuario_backend.models.turmas import (
     buscar_por_id,
     criar,
     encerrar,
-    listar,
+    listar_paginadas,
 )
 
 
@@ -206,11 +206,12 @@ def test_listar_turmas(mysql_url, application_schema):
 
         criada = criar(dados)
 
-        resultado = listar()
+        resultado, total = listar_paginadas(100, 0)
 
         ids = [turma["id"] for turma in resultado]
 
         assert criada["id"] in ids
+        assert total == len(resultado)
 
     finally:
         if "criada" in locals() and criada:
@@ -283,7 +284,9 @@ def test_encerrar_turma_preservando_registro(
 
         resultado = encerrar(criada["id"])
 
-        assert resultado is True
+        assert resultado is not None
+        assert resultado["id"] == criada["id"]
+        assert resultado["status"] == "encerrada"
 
         turma = buscar_por_id(criada["id"])
 
@@ -337,7 +340,9 @@ def test_encerrar_turma_preservando_matriculas(
 
         resultado = encerrar(criada["id"])
 
-        assert resultado is True
+        assert resultado is not None
+        assert resultado["id"] == criada["id"]
+        assert resultado["status"] == "encerrada"
 
         turma = buscar_por_id(criada["id"])
 
@@ -387,4 +392,4 @@ def test_encerrar_turma_inexistente(
 ):
     resultado = encerrar(str(uuid4()))
 
-    assert resultado is False
+    assert resultado is None

@@ -8,6 +8,29 @@ from prontuario_backend.config.database import engine
 
 
 @pytest.fixture
+def atendimentos_schema(application_schema):
+    db = engine()
+    try:
+        with db.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS cadastro__atendimentos"))
+            connection.execute(
+                text("DROP TABLE IF EXISTS assistencial__contextos_assistenciais")
+            )
+            create_domain_tables(
+                connection,
+                "assistencial__contextos_assistenciais",
+                "cadastro__atendimentos",
+            )
+        yield db
+    finally:
+        with db.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS cadastro__atendimentos"))
+            connection.execute(
+                text("DROP TABLE IF EXISTS assistencial__contextos_assistenciais")
+            )
+
+
+@pytest.fixture
 def unidades(application_schema):
     rows = [
         {
@@ -40,6 +63,61 @@ def unidades(application_schema):
                     (id, codigo, nome, tipo, ativo)
                 VALUES
                     (:id, :codigo, :nome, :tipo, :ativo)
+                """
+            ),
+            rows,
+        )
+    return rows
+
+
+@pytest.fixture
+def profissionais(application_schema):
+    rows = [
+        {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nome": "Ana",
+            "categoria": "enfermeiro",
+            "conselho": "COREN",
+            "numero_registro": "12345",
+            "uf_registro": "SP",
+            "ativo": 1,
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nome": "Ana",
+            "categoria": "medico",
+            "conselho": "CRM",
+            "numero_registro": "98765",
+            "uf_registro": "RJ",
+            "ativo": 1,
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nome": "Bruno",
+            "categoria": "tecnico_enfermagem",
+            "conselho": None,
+            "numero_registro": None,
+            "uf_registro": None,
+            "ativo": 1,
+        },
+        {
+            "id": "00000000-0000-0000-0000-000000000104",
+            "nome": "Zelda",
+            "categoria": "medico",
+            "conselho": "CRM",
+            "numero_registro": "11111",
+            "uf_registro": "MG",
+            "ativo": 0,
+        },
+    ]
+    with application_schema.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO cadastro__profissionais
+                    (id, nome, categoria, conselho, numero_registro, uf_registro, ativo)
+                VALUES
+                    (:id, :nome, :categoria, :conselho, :numero_registro, :uf_registro, :ativo)
                 """
             ),
             rows,
@@ -166,3 +244,51 @@ def medicamentos_schema(mysql_url):
     finally:
         with db.begin() as connection:
             connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+
+
+@pytest.fixture
+def medicamentos(medicamentos_schema):
+    rows = [
+        {
+            "id": str(uuid4()),
+            "nome": "Paracetamol",
+            "principio_ativo": "Paracetamol",
+            "nome_comercial": "Tylenol",
+            "forma_farmaceutica": "Comprimido",
+            "descricao": "Analgesico e antitermico",
+            "ativo": 1,
+        },
+        {
+            "id": str(uuid4()),
+            "nome": "Dipirona",
+            "principio_ativo": "Dipirona sodica",
+            "nome_comercial": "Novalgina",
+            "forma_farmaceutica": "Comprimido",
+            "descricao": "Analgesico e antitermico",
+            "ativo": 1,
+        },
+        {
+            "id": str(uuid4()),
+            "nome": "Amoxicilina",
+            "principio_ativo": "Amoxicilina",
+            "nome_comercial": None,
+            "forma_farmaceutica": "Capsula",
+            "descricao": None,
+            "ativo": 0,
+        },
+    ]
+
+    with medicamentos_schema.begin() as connection:
+        connection.execute(
+            text("""
+                INSERT INTO assistencial__medicamentos
+                    (id, nome, principio_ativo, nome_comercial,
+                    forma_farmaceutica, descricao, ativo)
+                VALUES
+                    (:id, :nome, :principio_ativo, :nome_comercial,
+                    :forma_farmaceutica, :descricao, :ativo)
+            """),
+            rows,
+        )
+
+    return rows
