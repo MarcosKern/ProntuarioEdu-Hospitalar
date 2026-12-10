@@ -1,18 +1,17 @@
-
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 
 from prontuario_backend.config.database import engine
-from prontuario_backend.models.turmas import criar as criar_turma
 from prontuario_backend.models.matriculas import (
     encerrar,
     listar_ativas,
     matricular,
 )
+from prontuario_backend.models.turmas import criar as criar_turma
 
 
 @pytest.fixture
@@ -128,9 +127,7 @@ def test_listar_ativas_retorna_lista_vazia(
     mysql_url,
     contexto_matricula,
 ):
-    resultado = listar_ativas(
-        contexto_matricula["turma_id"]
-    )
+    resultado = listar_ativas(contexto_matricula["turma_id"])
 
     assert resultado == []
 
@@ -207,16 +204,20 @@ def test_encerrar_matricula_preservando_historico(
 
     # O registro original continua armazenado.
     with engine().connect() as connection:
-        historico = connection.execute(
-            text(
-                """
+        historico = (
+            connection.execute(
+                text(
+                    """
                 SELECT id, turma_id, aluno_id, status, saiu_em
                 FROM cadastro__turma_alunos
                 WHERE id = :id
                 """
-            ),
-            {"id": criada["id"]},
-        ).mappings().one_or_none()
+                ),
+                {"id": criada["id"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
 
     assert historico is not None
     assert historico["id"] == criada["id"]
@@ -249,21 +250,25 @@ def test_permitir_nova_matricula_apos_encerramento(
 
     # As duas matrículas devem continuar no histórico.
     with engine().connect() as connection:
-        historico = connection.execute(
-            text(
-                """
+        historico = (
+            connection.execute(
+                text(
+                    """
                 SELECT id, status, saiu_em
                 FROM cadastro__turma_alunos
                 WHERE turma_id = :turma_id
                   AND aluno_id = :aluno_id
                 ORDER BY ingressou_em, id
                 """
-            ),
-            {
-                "turma_id": turma_id,
-                "aluno_id": aluno_id,
-            },
-        ).mappings().all()
+                ),
+                {
+                    "turma_id": turma_id,
+                    "aluno_id": aluno_id,
+                },
+            )
+            .mappings()
+            .all()
+        )
 
     assert len(historico) == 2
     assert historico[0]["id"] == primeira["id"]
@@ -291,12 +296,12 @@ def test_rejeitar_data_de_saida_anterior_a_entrada(
     mysql_url,
     contexto_matricula,
 ):
-    agora = datetime.now(timezone.utc).replace(tzinfo=None)
+    agora = datetime.now(UTC).replace(tzinfo=None)
 
     ingressou_em = agora + timedelta(days=1)
     saiu_em = agora
 
-    with pytest.raises(IntegrityError):
+    with pytest.raises(DBAPIError) as exc_info:
         with engine().begin() as connection:
             connection.execute(
                 text(
@@ -329,3 +334,5 @@ def test_rejeitar_data_de_saida_anterior_a_entrada(
                     "saiu_em": saiu_em,
                 },
             )
+
+    assert exc_info.value.orig.args[0] == 3819

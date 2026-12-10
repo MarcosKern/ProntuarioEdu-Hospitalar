@@ -1,12 +1,10 @@
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from prontuario_backend.config.database import engine
-
 
 SELECT_MATRICULA = """
 SELECT
@@ -78,7 +76,6 @@ def matricular(turma_id, aluno_id):
 
     try:
         with engine().begin() as connection:
-
             # Verifica se a turma existe.
             turma = connection.execute(
                 text(
@@ -129,9 +126,14 @@ def matricular(turma_id, aluno_id):
             return _buscar_por_id(connection, matricula_id)
 
     except IntegrityError as exc:
-        raise ValueError(
-            "O aluno já possui uma matrícula ativa nesta turma."
-        ) from exc
+        codigo_erro = exc.orig.args[0] if exc.orig.args else None
+
+        if codigo_erro == 1062:
+            raise ValueError(
+                "O aluno já possui uma matrícula ativa nesta turma."
+            ) from exc
+
+        raise
 
 
 def encerrar(matricula_id, turma_id):
@@ -145,10 +147,9 @@ def encerrar(matricula_id, turma_id):
     if not isinstance(turma_id, str) or not turma_id:
         raise ValueError("ID da turma inválido.")
 
-    saida = datetime.now(timezone.utc).replace(tzinfo=None)
+    saida = datetime.now(UTC).replace(tzinfo=None)
 
     with engine().begin() as connection:
-
         resultado = connection.execute(
             text(
                 """
