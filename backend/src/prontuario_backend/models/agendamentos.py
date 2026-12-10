@@ -322,10 +322,21 @@ def reagendar(agendamento_id, inicio, fim=None):
         else None
     )
 
-    if fim_normalizado is not None and fim_normalizado <= inicio_normalizado:
-        raise ValueError("Fim previsto deve ser posterior ao início")
-
     with engine().begin() as connection:
+        agendamento_atual = _buscar_por_id(connection, agendamento_id)
+
+        if agendamento_atual is None:
+            return None
+
+        fim_efetivo = (
+            fim_normalizado
+            if fim_normalizado is not None
+            else agendamento_atual["fim_previsto_em"]
+        )
+
+        if fim_efetivo is not None and fim_efetivo <= inicio_normalizado:
+            raise ValueError("Fim previsto deve ser posterior ao início")
+
         resultado = connection.execute(
             text(
                 """
@@ -342,7 +353,7 @@ def reagendar(agendamento_id, inicio, fim=None):
             {
                 "id": agendamento_id,
                 "inicio": inicio_normalizado,
-                "fim": fim_normalizado,
+                "fim": fim_efetivo,
                 "status": STATUS_AGENDADO,
             },
         )
