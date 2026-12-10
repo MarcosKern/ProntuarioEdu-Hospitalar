@@ -158,6 +158,36 @@ OPERATIONS = {
         200,
         None,
     ),
+    ("/api/v1/agendamentos", "post"): (
+        "criar_agendamento",
+        "AgendamentoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/agendamentos", "get"): (
+        "listar_agendamentos",
+        "PageResponse_AgendamentoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "get"): (
+        "buscar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "patch"): (
+        "reagendar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}/cancelamento", "post"): (
+        "cancelar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
     ("/api/v1/me", "get"): (
         "get_current_identity",
         "IdentityResponse",
@@ -247,6 +277,16 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         if method in ("post", "patch"):
             errors.add("415")
             errors.add("409")
+    if path.startswith("/api/v1/agendamentos"):
+        errors.add("422")
+        if path == "/api/v1/agendamentos" and method == "post":
+            errors.add("404")
+        elif path != "/api/v1/agendamentos":
+            errors.add("404")
+            (parameter,) = operation["parameters"]
+            assert (parameter["name"], parameter["in"]) == ("id", "path")
+            assert parameter["schema"]["format"] == "uuid"
+
     if path.startswith("/api/v1/turmas"):
         errors.add("422")
         if path == "/api/v1/turmas" and method == "post":
