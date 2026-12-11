@@ -213,6 +213,30 @@ OPERATIONS = {
         200,
         None,
     ),
+    (
+        "/api/v1/atendimentos/{atendimento_id}/sinais-vitais",
+        "post",
+    ): (
+        "criar_sinais_vitais",
+        "SinaisVitaisResponse",
+        201,
+        None,
+    ),
+    (
+        "/api/v1/atendimentos/{atendimento_id}/sinais-vitais",
+        "get",
+    ): (
+        "listar_sinais_vitais_por_atendimento",
+        "PageResponse_SinaisVitaisResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/sinais-vitais/{id}", "get"): (
+        "buscar_sinais_vitais",
+        "SinaisVitaisResponse",
+        200,
+        None,
+    ),
     ("/api/v1/me", "get"): (
         "get_current_identity",
         "IdentityResponse",
@@ -314,9 +338,19 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
             assert (parameter["name"], parameter["in"]) == ("id", "path")
             assert parameter["schema"]["format"] == "uuid"
 
-    if path.startswith("/api/v1/pacientes/") or path.startswith(
-        "/api/v1/atendimentos/"
-    ):
+    if path.startswith("/api/v1/atendimentos/{atendimento_id}/sinais-vitais"):
+        assert operation["tags"] == ["Sinais vitais"]
+        errors.update({"404", "422"})
+        parameter = next(
+            item for item in operation["parameters"] if item["in"] == "path"
+        )
+        assert (parameter["name"], parameter["in"]) == ("atendimento_id", "path")
+        assert parameter["schema"]["format"] == "uuid"
+        if method == "post":
+            errors.add("503")
+    elif path.startswith("/api/v1/pacientes/") or path in {
+        "/api/v1/atendimentos/{id}",
+    }:
         assert operation["tags"] == ["Atendimentos"]
         errors.update({"404", "422"})
         parameter = next(
@@ -324,6 +358,12 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         )
         expected_name = "paciente_id" if path.startswith("/api/v1/pacientes/") else "id"
         assert (parameter["name"], parameter["in"]) == (expected_name, "path")
+        assert parameter["schema"]["format"] == "uuid"
+    if path.startswith("/api/v1/sinais-vitais/"):
+        assert operation["tags"] == ["Sinais vitais"]
+        errors.update({"404", "422"})
+        (parameter,) = operation["parameters"]
+        assert (parameter["name"], parameter["in"]) == ("id", "path")
         assert parameter["schema"]["format"] == "uuid"
 
     responses = operation["responses"]
