@@ -232,6 +232,42 @@ Exemplo de criação:
 }
 ```
 
+### Sinais vitais
+
+As rotas de sinais vitais ficam disponíveis somente em desenvolvimento e testes. A
+integração com autenticação e autorização pertence à Prioridade 5. O POST usa
+`ATENDIMENTO_TEST_AUTHOR_ID` como identidade local; a configuração deve apontar
+para um usuário ativo já existente no banco selecionado. Sem essa identidade, o
+POST responde **503**. O cliente não pode enviar autoria no corpo.
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
+| --- | --- | --- | --- |
+| `POST /api/v1/atendimentos/{atendimento_id}/sinais-vitais` | UUID do atendimento e JSON com `medido_em` obrigatório | 201, aferição criada | 404 atendimento inexistente/fictício; 422 entrada inválida; 503 autoria local não configurada |
+| `GET /api/v1/atendimentos/{atendimento_id}/sinais-vitais` | Query `limit`, `offset`, `medido_desde` e `medido_ate` | 200, página de aferições | 404 atendimento inexistente/fictício; 422 query inválida |
+| `GET /api/v1/sinais-vitais/{id}` | `id` UUID | 200, aferição consultada | 404 não encontrada; 422 UUID inválido |
+
+`medido_em`, `medido_desde` e `medido_ate` usam ISO 8601 com fuso. O período é
+inclusive; `medido_desde` não pode ser posterior a `medido_ate`. A listagem
+ordena por `medido_em` decrescente e `id`, usa os mesmos filtros na contagem e
+nos itens e aplica `limit`/`offset` depois deles.
+
+As medidas opcionais são `pas`, `pad`, `fc`, `fr`, `temperatura`, `spo2`,
+`glicemia`, `diurese`, `peso`, `altura` e `dor_num`; `observacoes` é texto
+opcional. Os decimais respeitam as precisões/escalas do DDL (`7,2`, `5,2`,
+`8,2` ou `12,2`) e são representados como strings JSON com exatamente duas casas
+decimais em POST e GET. `dor_num` é inteiro entre 0 e 10; `spo2` fica entre 0 e
+100; `peso` e `altura` devem ser maiores que zero. Campos desconhecidos são
+recusados.
+
+Exemplo fictício de criação:
+
+```json
+{
+  "medido_em": "2026-11-18T09:30:00-03:00",
+  "observacoes": "Aferição de simulação"
+}
+```
+
 
 ## Testes e acompanhamento
 

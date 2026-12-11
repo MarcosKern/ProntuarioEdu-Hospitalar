@@ -52,6 +52,10 @@ def swagger_config(settings: Settings):
                 "name": "Atendimentos",
                 "description": "Abertura e consulta de atendimentos de pacientes fictícios.",
             },
+            {
+                "name": "Sinais vitais",
+                "description": "Registro e consulta de sinais vitais em atendimentos fictícios.",
+            },
         ],
         "swagger_ui_parameters": {
             "persistAuthorization": False,
