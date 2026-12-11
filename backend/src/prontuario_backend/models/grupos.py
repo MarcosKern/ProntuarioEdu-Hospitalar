@@ -1,6 +1,10 @@
+from uuid import uuid4
+
 from sqlalchemy import text
 
 from prontuario_backend.config.database import engine
+
+STATUS_ENCERRADO = "encerrado"
 
 SELECT_GRUPO = """
 SELECT id, turma_id, nome, criado_por, status, criado_em
@@ -8,20 +12,86 @@ FROM cadastro__grupos_trabalho
 """
 
 
+def _buscar_por_id(connection, grupo_id):
+    row = (
+        connection.execute(
+            text(SELECT_GRUPO + " WHERE id = :id"),
+            {"id": grupo_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    return dict(row) if row else None
+
+
 def buscar_por_id(grupo_id):
     if not isinstance(grupo_id, str) or not grupo_id:
         return None
 
     with engine().connect() as connection:
-        row = (
-            connection.execute(
-                text(SELECT_GRUPO + " WHERE id = :id"),
-                {"id": grupo_id},
-            )
-            .mappings()
-            .one_or_none()
+        return _buscar_por_id(connection, grupo_id)
+
+
+def criar(dados):
+    grupo_id = str(uuid4())
+    with engine().begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO cadastro__grupos_trabalho
+                    (id, turma_id, nome, criado_por)
+                VALUES
+                    (:id, :turma_id, :nome, :criado_por)
+                """
+            ),
+            {
+                "id": grupo_id,
+                "turma_id": dados["turma_id"],
+                "nome": dados["nome"],
+                "criado_por": dados["criado_por"],
+            },
         )
-    return dict(row) if row else None
+        return _buscar_por_id(connection, grupo_id)
+
+
+def atualizar_nome(grupo_id, nome):
+    if not isinstance(grupo_id, str) or not grupo_id:
+        return None
+
+    with engine().begin() as connection:
+        if _buscar_por_id(connection, grupo_id) is None:
+            return None
+        connection.execute(
+            text(
+                """
+                UPDATE cadastro__grupos_trabalho
+                SET nome = :nome
+                WHERE id = :id
+                """
+            ),
+            {"id": grupo_id, "nome": nome},
+        )
+        return _buscar_por_id(connection, grupo_id)
+
+
+def encerrar(grupo_id):
+    if not isinstance(grupo_id, str) or not grupo_id:
+        return None
+
+    with engine().begin() as connection:
+        if _buscar_por_id(connection, grupo_id) is None:
+            return None
+        connection.execute(
+            text(
+                """
+                UPDATE cadastro__grupos_trabalho
+                SET status = :status
+                WHERE id = :id
+                """
+            ),
+            {"id": grupo_id, "status": STATUS_ENCERRADO},
+        )
+        return _buscar_por_id(connection, grupo_id)
 
 
 def listar_por_turma(turma_id, limite, deslocamento=0):
