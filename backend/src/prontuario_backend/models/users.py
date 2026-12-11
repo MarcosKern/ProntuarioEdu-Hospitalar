@@ -69,9 +69,7 @@ def atualizar_cadastro(usuario_id, dados):
         parametros = dict(dados)
         parametros["id"] = usuario_id
         connection.execute(
-            text(
-                f"UPDATE cadastro__usuarios SET {assignments} WHERE id = :id"
-            ),
+            text(f"UPDATE cadastro__usuarios SET {assignments} WHERE id = :id"),
             parametros,
         )
         return _buscar_cadastro_por_id(connection, usuario_id)
