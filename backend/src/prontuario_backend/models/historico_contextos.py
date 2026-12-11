@@ -8,9 +8,11 @@ from prontuario_backend.config.database import engine
 TABELA = "assistencial__historico_contextos_atendimento"
 
 SELECT_PASSAGEM = """
-SELECT id, atendimento_id, contexto_id, unidade_id, inicio_em, fim_em,
-       motivo, responsavel_usuario_id, criado_em
-FROM assistencial__historico_contextos_atendimento
+SELECT h.id, h.atendimento_id, h.contexto_id, h.unidade_id, h.inicio_em,
+       h.fim_em, h.motivo, h.responsavel_usuario_id, h.criado_em
+FROM assistencial__historico_contextos_atendimento h
+JOIN cadastro__atendimentos a ON a.id = h.atendimento_id
+JOIN cadastro__pacientes p ON p.id = a.paciente_id
 """
 
 
@@ -24,8 +26,9 @@ def listar_por_atendimento(atendimento_id):
                 text(
                     SELECT_PASSAGEM
                     + """
-WHERE atendimento_id = :atendimento_id
-ORDER BY inicio_em, id
+WHERE h.atendimento_id = :atendimento_id
+  AND p.ficticio = 1
+ORDER BY h.inicio_em, h.id
 """
                 ),
                 {"atendimento_id": atendimento_id},
@@ -145,6 +148,12 @@ def _bloquear_atendimento(connection, atendimento_id):
 SELECT id, unidade_id
 FROM cadastro__atendimentos
 WHERE id = :atendimento_id
+  AND EXISTS (
+      SELECT 1
+      FROM cadastro__pacientes
+      WHERE id = cadastro__atendimentos.paciente_id
+        AND ficticio = 1
+  )
 FOR UPDATE
 """
             ),
@@ -179,7 +188,7 @@ FOR UPDATE
 def _buscar_por_id(connection, passagem_id):
     row = (
         connection.execute(
-            text(SELECT_PASSAGEM + " WHERE id = :id"),
+            text(SELECT_PASSAGEM + " WHERE h.id = :id"),
             {"id": passagem_id},
         )
         .mappings()
