@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from uuid import uuid4
 
 from sqlalchemy import text
 
@@ -7,6 +8,8 @@ from prontuario_backend.config.database import engine
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
 MAX_OFFSET = 100000
+STATUS_AGENDADO = "agendado"
+STATUS_CANCELADO = "cancelado"
 
 
 SELECT_AGENDAMENTOS = """
@@ -221,3 +224,168 @@ def listar(
     agendamentos = [dict(resultado) for resultado in resultados]
 
     return agendamentos, total
+
+
+def criar(dados):
+    if not isinstance(dados, dict):
+        raise ValueError("Dados do agendamento são obrigatórios")
+
+    paciente_id = dados.get("paciente_id")
+    unidade_id = dados.get("unidade_id")
+
+    for campo, valor in (
+        ("paciente_id", paciente_id),
+        ("unidade_id", unidade_id),
+    ):
+        if not isinstance(valor, str) or not valor.strip():
+            raise ValueError(f"{campo} é obrigatório")
+
+    inicio = _normalizar_data_hora(
+        dados.get("inicio_previsto_em"),
+        "Início previsto",
+    )
+
+    fim_valor = dados.get("fim_previsto_em")
+    fim = (
+        _normalizar_data_hora(fim_valor, "Fim previsto")
+        if fim_valor is not None
+        else None
+    )
+
+    if fim is not None and fim <= inicio:
+        raise ValueError("Fim previsto deve ser posterior ao início")
+
+    agendamento_id = str(uuid4())
+
+    with engine().begin() as connection:
+        paciente = (
+            connection.execute(
+                text("SELECT ficticio FROM cadastro__pacientes WHERE id = :id"),
+                {"id": paciente_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+
+        if paciente is None:
+            raise ValueError("Paciente não encontrado")
+
+        if paciente["ficticio"] != 1:
+            raise ValueError("Somente pacientes fictícios podem receber agendamentos")
+
+        connection.execute(
+            text(
+                """
+                INSERT INTO assistencial__agendamentos (
+                    id,
+                    paciente_id,
+                    unidade_id,
+                    inicio_previsto_em,
+                    fim_previsto_em,
+                    status
+                )
+                VALUES (
+                    :id,
+                    :paciente_id,
+                    :unidade_id,
+                    :inicio,
+                    :fim,
+                    :status
+                )
+                """
+            ),
+            {
+                "id": agendamento_id,
+                "paciente_id": paciente_id,
+                "unidade_id": unidade_id,
+                "inicio": inicio,
+                "fim": fim,
+                "status": STATUS_AGENDADO,
+            },
+        )
+
+        return _buscar_por_id(connection, agendamento_id)
+
+
+def reagendar(agendamento_id, inicio, fim=None):
+    if not isinstance(agendamento_id, str) or not agendamento_id.strip():
+        return None
+
+    inicio_normalizado = _normalizar_data_hora(
+        inicio,
+        "Início previsto",
+    )
+
+    fim_normalizado = (
+        _normalizar_data_hora(fim, "Fim previsto") if fim is not None else None
+    )
+
+    with engine().begin() as connection:
+        agendamento_atual = _buscar_por_id(connection, agendamento_id)
+
+        if agendamento_atual is None:
+            return None
+
+        fim_efetivo = (
+            fim_normalizado
+            if fim_normalizado is not None
+            else agendamento_atual["fim_previsto_em"]
+        )
+
+        if fim_efetivo is not None and fim_efetivo <= inicio_normalizado:
+            raise ValueError("Fim previsto deve ser posterior ao início")
+
+        resultado = connection.execute(
+            text(
+                """
+                UPDATE assistencial__agendamentos a
+                JOIN cadastro__pacientes p
+                    ON p.id = a.paciente_id AND p.ficticio = 1
+                SET
+                    a.inicio_previsto_em = :inicio,
+                    a.fim_previsto_em = :fim
+                WHERE a.id = :id
+                  AND a.status = :status
+                """
+            ),
+            {
+                "id": agendamento_id,
+                "inicio": inicio_normalizado,
+                "fim": fim_efetivo,
+                "status": STATUS_AGENDADO,
+            },
+        )
+
+        if resultado.rowcount == 0:
+            return None
+
+        return _buscar_por_id(connection, agendamento_id)
+
+
+def cancelar(agendamento_id):
+    if not isinstance(agendamento_id, str) or not agendamento_id.strip():
+        return None
+
+    with engine().begin() as connection:
+        resultado = connection.execute(
+            text(
+                """
+                UPDATE assistencial__agendamentos a
+                JOIN cadastro__pacientes p
+                    ON p.id = a.paciente_id AND p.ficticio = 1
+                SET a.status = :status
+                WHERE a.id = :id
+                  AND a.status = :status_agendado
+                """
+            ),
+            {
+                "id": agendamento_id,
+                "status": STATUS_CANCELADO,
+                "status_agendado": STATUS_AGENDADO,
+            },
+        )
+
+        if resultado.rowcount == 0:
+            return None
+
+        return _buscar_por_id(connection, agendamento_id)
