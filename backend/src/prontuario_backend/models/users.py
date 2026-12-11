@@ -6,7 +6,6 @@ from sqlalchemy import text
 
 from prontuario_backend.config.database import engine
 
-
 PUBLIC_CADASTRO_SELECT = """
     SELECT id, nome, login, email, ativo
     FROM cadastro__usuarios
