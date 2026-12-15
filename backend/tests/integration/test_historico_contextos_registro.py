@@ -360,6 +360,15 @@ WHERE id = :id
             .mappings()
             .one()
         )
+        total_passagens = connection.execute(
+            text("""
+                SELECT COUNT(*)
+                FROM assistencial__historico_contextos_atendimento
+                WHERE atendimento_id = :id
+            """),
+            {"id": atendimento_id},
+        ).scalar_one()
+    assert total_passagens == 1
     assert contexto_atual == contexto_a["id"]
     assert dict(passagem) == {
         "contexto_id": contexto_a["id"],
