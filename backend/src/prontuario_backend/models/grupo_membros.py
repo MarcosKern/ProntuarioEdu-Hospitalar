@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import text
@@ -185,8 +184,6 @@ def encerrar(grupo_id, membro_id):
     if not isinstance(membro_id, str) or not membro_id:
         raise ValueError("ID do membro inválido.")
 
-    saida = datetime.now(UTC).replace(tzinfo=None)
-
     with engine().begin() as connection:
         # Confirma que o membro pertence ao grupo informado.
         membro = (
@@ -248,7 +245,7 @@ def encerrar(grupo_id, membro_id):
                 """
                 UPDATE cadastro__grupo_membros
                 SET
-                    saiu_em = :saida,
+                    saiu_em = UTC_TIMESTAMP(6),
                     status = 'inativo'
                 WHERE id = :membro_id
                   AND grupo_id = :grupo_id
@@ -257,7 +254,6 @@ def encerrar(grupo_id, membro_id):
                 """
             ),
             {
-                "saida": saida,
                 "membro_id": membro_id,
                 "grupo_id": grupo_id,
             },
