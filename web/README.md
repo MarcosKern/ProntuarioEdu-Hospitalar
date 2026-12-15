@@ -1,24 +1,43 @@
-# Web responsiva
+# ProntuárioEdu para Web
 
-Tecnologia em aberto. A interface deve funcionar em desktop e dispositivos móveis e consumir a mesma API pública do Desktop.
+Frontend educacional em Django 5.2 LTS, com templates renderizados no servidor e CSS próprio. A interface usa HTTP e os [contratos públicos](../contracts/README.md) do FastAPI. O Django não precisa de banco próprio.
 
-- `src`: reservado até a escolha da tecnologia e de sua organização nativa.
-- `tests`: testes futuros de comportamento, integração e acessibilidade.
+## Subir com o backend isolado
 
-Não há framework, gerenciador de pacotes, manifesto ou build definido. A decisão futura deve considerar responsividade, acessibilidade, autenticação, manutenção e eventual PWA. Não importar módulos Python internos do servidor nem acessar diretamente seu banco.
+Na raiz do repositório, com Docker Compose 2.24.4 ou posterior:
 
-## Divisão de competências no desenvolvimento
+```bash
+docker compose -p prontuario-web -f backend/compose.test.yaml -f backend/compose.web.yaml up --build --wait
+```
 
-| Responsabilidade conceitual | Conteúdo | Limite |
-| --- | --- | --- |
-| Apresentação | Componentes, páginas, formulários, navegação e acessibilidade | Não contém acesso direto ao banco ou segredos do servidor |
-| Coordenação dos fluxos | Carregamento, erros, sessão e ações do usuário | Não é fonte autoritativa de permissões ou regras clínicas |
-| Comunicação com API | Transporte, esquemas públicos e tradução dos erros | Não usa modelos internos do Back-end |
-| Configuração | URL pública da API e composição das ferramentas escolhidas | Variáveis enviadas ao navegador não são secretas |
+Acesse [localhost:3000](http://localhost:3000). Somente o frontend é publicado para navegação, em loopback. O Django chama `http://backend:8000` na rede interna. O MySQL reutiliza a configuração descartável do Compose de teste em volume próprio do projeto Compose. Se a porta 3307 estiver ocupada, escolha outra com `MYSQL_TEST_PORT`. Use esse stack apenas com registros fictícios.
 
-Essas são competências, não nomes de diretórios impostos. Depois de escolher o framework, documente como suas convenções representam cada responsabilidade; mantenha `src/` reservado até lá.
+A interface consulta unidades e leitos, pacientes, atendimentos e aferições. A lista da unidade no modo API mostra leitos. O contrato atual de pacientes não oferece filtro por unidade ou associação ao leito, então a consulta de pacientes fica na seção própria. O formulário de sinais vitais usa as medidas e a escala numérica aceitas pela API. Para registrar, defina `ATENDIMENTO_TEST_AUTHOR_ID` com o UUID de um usuário ativo já existente no banco isolado e recrie o serviço. Os endpoints clínicos atuais pertencem aos ambientes de desenvolvimento e teste.
 
-Para desenvolver um fluxo: revisar contrato e estados de erro, implementar comunicação, montar a experiência visual e verificar o comportamento em computador e celular. Testar teclado, toque, foco, leitores de tela e estados de rede. Esconder um botão não protege uma operação: o servidor deve negar acessos indevidos. Cache de dados sensíveis, PWA e offline exigem decisões explícitas.
+## Ver os dados de exemplo
 
+Na raiz do repositório:
 
-Os testes futuros devem cobrir componentes/fluxos isolados, integração HTTP e acessibilidade. Inclua estados de carregamento, sessão expirada, permissão negada e falha de rede. Não há comando de build ou de testes até a escolha da tecnologia. O [contrato público](../contracts/README.md) é compartilhado com o Desktop.
+```bash
+docker compose -f web/compose.demo.yaml up --build -d
+```
+
+Abra [localhost:3001](http://localhost:3001). A página exibe **Modo demonstração · Dados fictícios** e abre na Emergência. Há unidades, pacientes, leitos ilustrativos, atendimentos e uma aferição. Os exemplos vêm de `src/portal/demo.py`. A demonstração funciona sem o backend e pode rodar junto com o modo API da porta 3000.
+
+Se já tiver a imagem `prontuario-web:demo`, pode reaproveitá-la em vez do Compose:
+
+```bash
+docker run --rm -p 127.0.0.1:3001:3000 -e WEB_DEMO=1 prontuario-web:demo
+```
+
+No mapeamento acima, `3001` é a porta no seu computador e `3000` é a porta dentro do container. Se a 3001 também estiver ocupada, escolha outra porta local. Com Compose, use por exemplo `WEB_DEMO_PORT=3002 docker compose -f web/compose.demo.yaml up --build -d` e abra a porta 3002.
+
+No modo API, a lista começa vazia quando o banco do ambiente ainda não tem pacientes. Os exemplos aparecem apenas no modo demonstração.
+
+## Referência visual
+
+[modulos-prontuario-edu](https://www.canva.com/design/DAHbNvpmkdA) orienta o painel de unidades e pacientes, o cabeçalho de atendimento e a tela de sinais vitais. Os ícones em `src/portal/static/portal/canva/` foram extraídos como caminhos vetoriais do PDF fornecido. As fontes locais Inter, Poppins e Nunito Sans têm suas licenças em `src/portal/static/portal/fonts/`.
+
+Emergência, Internação e UTI exibem os módulos assistenciais comuns. A Maternidade acrescenta Parto Seguro, Apgar/Capurro e Triagem Neonatal. O Centro cirúrgico acrescenta Cirurgia Segura. A CME exibe Rastreio de Kits, Área Suja, Estoque e Esterilização.
+
+Sinais Vitais fica acessível a partir de um atendimento. Os módulos sem contrato HTTP aparecem indisponíveis. A tela mostra a referência visual de Glasgow sem enviar esses campos. O IMC é calculado localmente a partir de peso em kg e altura em cm e fica fora da requisição.

@@ -1,0 +1,6 @@
+{% if pager.has_previous or pager.next %}
+<nav class="pager" aria-label="Paginação">
+  {% if pager.has_previous %}<a href="?offset={{ pager.previous }}">Anterior</a>{% endif %}
+  {% if pager.next %}<a href="?offset={{ pager.next }}">Próxima</a>{% endif %}
+</nav>
+{% endif %}
