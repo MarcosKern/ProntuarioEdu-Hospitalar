@@ -233,6 +233,24 @@ Exemplo de criação:
 ```
 
 
+### Agendamentos fictícios
+
+| Método e caminho | Entrada | Sucesso | Erros específicos |
+| --- | --- | --- | --- |
+| `POST /api/v1/agendamentos` | JSON com `paciente_id`, `unidade_id`, `inicio_previsto_em` e `fim_previsto_em` opcional; campos extras recusados | 201, agendamento com `status=agendado` e `atendimento_id=null` | 404 paciente fictício ou unidade inexistente; 422 entrada inválida |
+| `GET /api/v1/agendamentos` | Query `limit`, `offset`, `paciente_id`, `unidade_id`, `status`, `inicio_previsto_de/ate` e `fim_previsto_de/ate` opcionais | 200, página de agendamentos | 422 filtro ou paginação inválida |
+| `GET /api/v1/agendamentos/{id}` | `id` UUID | 200, agendamento consultado | 404 não encontrado; 422 UUID inválido |
+| `PATCH /api/v1/agendamentos/{id}` | JSON parcial com `inicio_previsto_em` e/ou `fim_previsto_em`; campos extras recusados | 200, agendamento reagendado | 404 não encontrado; 422 entrada ou intervalo inválido |
+| `POST /api/v1/agendamentos/{id}/cancelamento` | `id` UUID | 200, agendamento com `status=cancelado` | 404 não encontrado; 422 UUID inválido |
+
+Payload fictício de criação:
+
+```json
+{"paciente_id":"00000000-0000-0000-0000-000000000101","unidade_id":"00000000-0000-0000-0000-000000000301","inicio_previsto_em":"2026-12-11T14:00:00Z","fim_previsto_em":"2026-12-11T14:30:00Z"}
+```
+
+O paciente deve ser ativo e fictício, e a unidade deve estar ativa. A listagem usa a ordem fixa `inicio_previsto_em, id`. `fim_previsto_em` pode ser omitido ou enviado como `null`; quando informado, deve ser posterior ao início. Reagendar ou cancelar após o cancelamento retorna 409. O cancelamento preserva o registro. Esta área fica habilitada somente em desenvolvimento e testes; a integração com autenticação pertence à etapa seguinte.
+
 ## Testes e acompanhamento
 
 Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, e cobrem os schemas gerados, as respostas documentadas e a validação HTTP. A geração do OpenAPI é verificada sem acesso ao banco. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).

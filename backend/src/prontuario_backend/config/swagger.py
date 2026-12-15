@@ -19,6 +19,7 @@ def swagger_config(settings: Settings):
             {"url": "/", "description": "Mesma origem usada para acessar a API"}
         ],
         "openapi_tags": [
+            {"name": "Agendamentos", "description": "Agendamentos fictícios."},
             {
                 "name": "Grupos de trabalho",
                 "description": "Cadastro e consulta em ambiente educacional.",

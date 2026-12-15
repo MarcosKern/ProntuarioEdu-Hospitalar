@@ -24,6 +24,36 @@ AUTH_OPERATION_ERRORS = {
 }
 
 OPERATIONS = {
+    ("/api/v1/agendamentos", "post"): (
+        "criar_agendamento",
+        "AgendamentoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/agendamentos", "get"): (
+        "listar_agendamentos",
+        "PageResponse_AgendamentoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "get"): (
+        "buscar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "patch"): (
+        "reagendar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}/cancelamento", "post"): (
+        "cancelar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
     ("/api/v1/turmas/{turma_id}/grupos", "post"): (
         "criar_grupo",
         "GrupoResponse",
@@ -379,6 +409,14 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
     if identifier in DOMAIN_OPERATION_ERRORS:
         assert operation["tags"] == ["Grupos de trabalho"]
         errors.update(DOMAIN_OPERATION_ERRORS[identifier])
+
+    if path.startswith("/api/v1/agendamentos"):
+        assert operation["tags"] == ["Agendamentos"]
+        errors.add("422")
+        if method != "get" or "{id}" in path:
+            errors.add("404")
+        if method == "patch" or path.endswith("/cancelamento"):
+            errors.add("409")
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
