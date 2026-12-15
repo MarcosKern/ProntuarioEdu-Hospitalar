@@ -125,3 +125,23 @@ def test_desativar_cadastro_preserva_registro(application_schema):
 def test_listar_cadastros_recusa_paginacao_invalida(limite, deslocamento):
     with pytest.raises(ValueError, match="paginação"):
         listar_cadastros(limite, deslocamento)
+
+
+def test_listar_cadastros_pagina_por_status_e_expoe_apenas_campos_publicos(
+    application_schema,
+):
+    password_hash = hash_password(PASSWORD)
+    primeiro, segundo, inativo = [
+        criar_cadastro_local(
+            {"nome": "Usuário fictício", "login": login}, password_hash
+        )
+        for login in ("teste-a", "teste-b", "teste-c")
+    ]
+    inativo = desativar_cadastro(inativo["id"])
+
+    assert listar_cadastros(1, 0, ativo=True) == [primeiro]
+    assert listar_cadastros(1, 1, ativo=True) == [segundo]
+    assert listar_cadastros(1, 2, ativo=True) == []
+    assert listar_cadastros(1, 0, ativo=False) == [inativo]
+    assert listar_cadastros(3, 0) == [primeiro, segundo, inativo]
+    assert set(primeiro) == {"id", "nome", "login", "email", "ativo"}
