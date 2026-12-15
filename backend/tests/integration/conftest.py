@@ -292,3 +292,21 @@ def medicamentos(medicamentos_schema):
         )
 
     return rows
+
+
+@pytest.fixture
+def agendamentos_schema(atendimentos_schema):
+    db = engine()
+
+    try:
+        with db.begin() as connection:
+            create_domain_tables(
+                connection,
+                "assistencial__agendamentos",
+            )
+
+        yield db
+
+    finally:
+        with db.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS assistencial__agendamentos"))
