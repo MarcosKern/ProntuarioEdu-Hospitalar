@@ -19,6 +19,10 @@ def swagger_config(settings: Settings):
             {"url": "/", "description": "Mesma origem usada para acessar a API"}
         ],
         "openapi_tags": [
+            {
+                "name": "Pacientes",
+                "description": "Cadastro e consulta em ambiente educacional.",
+            },
             {"name": "Desenvolvimento", "description": "Saúde da API e do MySQL."},
             {
                 "name": "Autenticação",
