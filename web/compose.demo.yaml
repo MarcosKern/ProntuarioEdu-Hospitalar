@@ -1,7 +1,15 @@
 name: prontuario-web-demo
 services:
   web:
+    image: prontuario-web:demo
+    pull_policy: build
     build: .
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     environment:
       WEB_DEMO: "1"
     ports:
