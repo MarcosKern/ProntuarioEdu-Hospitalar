@@ -283,3 +283,30 @@ def test_registrar_rejeita_fk_ausente(sinais_vitais_schema, campo_fk):
 
     with pytest.raises(IntegrityError):
         registrar(dados)
+
+
+def test_registrar_nao_persiste_afericao_de_paciente_nao_ficticio(sinais_vitais_schema):
+    atendimento, usuario_id = criar_atendimento_ficticio(sinais_vitais_schema)
+    with sinais_vitais_schema.begin() as connection:
+        connection.execute(
+            text("UPDATE cadastro__pacientes SET ficticio = 0 WHERE id = :id"),
+            {"id": atendimento["paciente_id"]},
+        )
+
+    with pytest.raises(ValueError, match="atendimentos fictícios"):
+        registrar(
+            {
+                "atendimento_id": atendimento["id"],
+                "registrado_por_usuario_id": usuario_id,
+                "medido_em": "2026-11-18T12:30:00+00:00",
+            }
+        )
+
+    with sinais_vitais_schema.connect() as connection:
+        total = connection.execute(
+            text(
+                "SELECT COUNT(*) FROM clinico__sinais_vitais WHERE atendimento_id = :id"
+            ),
+            {"id": atendimento["id"]},
+        ).scalar_one()
+    assert total == 0

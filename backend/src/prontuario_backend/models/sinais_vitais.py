@@ -175,7 +175,10 @@ def registrar(dados):
             ),
             parametros,
         )
-        return _buscar_por_id(connection, sinal_vital_id)
+        sinal_vital = _buscar_por_id(connection, sinal_vital_id)
+        if sinal_vital is None:
+            raise ValueError("Somente atendimentos fictícios podem receber aferições")
+        return sinal_vital
 
 
 def _normalizar_medido_em(valor):

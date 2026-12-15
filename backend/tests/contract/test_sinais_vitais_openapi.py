@@ -27,9 +27,7 @@ def test_sinais_vitais_input_response_and_decimal_schemas(schema):
     assert create_schema["required"] == ["medido_em"]
     assert create_schema["properties"]["medido_em"]["format"] == "date-time"
     assert "registrado_por_usuario_id" not in create_schema["properties"]
-    assert create_schema["examples"][0]["medido_em"] == (
-        "2026-11-18T09:30:00-03:00"
-    )
+    assert create_schema["examples"][0]["medido_em"] == ("2026-11-18T09:30:00-03:00")
 
     for field, precision, scale in (
         ("pas", 7, 2),
@@ -71,12 +69,8 @@ def test_sinais_vitais_input_response_and_decimal_schemas(schema):
     assert "registrado_por_usuario_id" not in response_schema["properties"]
     assert response_schema["properties"]["pas"]["anyOf"][0]["format"] == "decimal"
     for operation in (
-        schema["paths"][
-            "/api/v1/atendimentos/{atendimento_id}/sinais-vitais"
-        ]["post"],
-        schema["paths"][
-            "/api/v1/atendimentos/{atendimento_id}/sinais-vitais"
-        ]["get"],
+        schema["paths"]["/api/v1/atendimentos/{atendimento_id}/sinais-vitais"]["post"],
+        schema["paths"]["/api/v1/atendimentos/{atendimento_id}/sinais-vitais"]["get"],
         schema["paths"]["/api/v1/sinais-vitais/{id}"]["get"],
     ):
         assert operation["responses"]["404"]["content"]["application/json"]["example"]
@@ -84,9 +78,9 @@ def test_sinais_vitais_input_response_and_decimal_schemas(schema):
 
 
 def test_sinais_vitais_list_documents_filters_and_pagination(schema):
-    operation = schema["paths"][
-        "/api/v1/atendimentos/{atendimento_id}/sinais-vitais"
-    ]["get"]
+    operation = schema["paths"]["/api/v1/atendimentos/{atendimento_id}/sinais-vitais"][
+        "get"
+    ]
     parameters = {parameter["name"]: parameter for parameter in operation["parameters"]}
 
     assert {"limit", "offset", "medido_desde", "medido_ate"} <= set(parameters)

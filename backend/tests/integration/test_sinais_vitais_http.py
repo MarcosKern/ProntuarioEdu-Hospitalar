@@ -91,9 +91,7 @@ def sinais_vitais_data(atendimentos_schema, monkeypatch):
     finally:
         get_settings.cache_clear()
         with db.begin() as connection:
-            connection.execute(
-                text("DROP TABLE IF EXISTS clinico__sinais_vitais")
-            )
+            connection.execute(text("DROP TABLE IF EXISTS clinico__sinais_vitais"))
 
 
 def post_sinais_vitais(client, atendimento_id, payload=None):
@@ -107,9 +105,7 @@ def post_sinais_vitais(client, atendimento_id, payload=None):
     )
 
 
-def test_post_get_and_decimal_serialization(
-    sinais_vitais_data, atendimentos_schema
-):
+def test_post_get_and_decimal_serialization(sinais_vitais_data, atendimentos_schema):
     atendimento_id = sinais_vitais_data["atendimento_id"]
     payload = {
         "medido_em": "2026-11-18T09:30:00-03:00",
