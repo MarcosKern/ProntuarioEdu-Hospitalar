@@ -105,25 +105,6 @@ Payload de criação de uma unidade fictícia.
 
 O código é único. A listagem conta e retorna somente unidades ativas, ordenadas por `nome, id`. PATCH preserva `id` e `codigo`; como `nome` e `tipo` não são anuláveis no DDL, `null` explícito é recusado.
 
-## Leitos
-
-As rotas abaixo são habilitadas em desenvolvimento e testes. Não exigem autenticação nesta etapa; a integração com a autenticação pertence à Prioridade 5.
-
-| Método e caminho | Entrada | Sucesso | Respostas de erro documentadas |
-| --- | --- | --- | --- |
-| `POST /api/v1/unidades/{unidade_id}/leitos` | JSON `codigo` (até 30); campos extras recusados | 201, objeto criado | 404 unidade não encontrada; 409 código duplicado na unidade; 422 entrada inválida |
-| `GET /api/v1/unidades/{unidade_id}/leitos` | Query `limit` e `offset` | 200, página da unidade | 404 unidade não encontrada; 422 paginação inválida |
-| `GET /api/v1/leitos/{id}` | `id` UUID | 200, objeto consultado | 404 leito não encontrado; 422 UUID inválido |
-| `PATCH /api/v1/leitos/{id}` | JSON parcial com `codigo`; campos extras recusados | 200, objeto atualizado | 404 leito não encontrado; 409 código duplicado na unidade; 422 entrada inválida |
-
-Exemplo de criação:
-
-```json
-{"codigo":"LEITO-01"}
-```
-
-O código é único apenas dentro da unidade. A listagem usa os mesmos filtros para contagem e itens, ordena por `codigo, id` e não altera a situação do leito. PATCH preserva `id`, `unidade_id` e `situacao`.
-
 ### Medicamentos
 
 | Método e caminho | Entrada | Sucesso | Erros específicos |
@@ -190,7 +171,26 @@ A resposta contém `id` como UUID, `nome`, `categoria`, `conselho`, `numero_regi
 
 A listagem inclui somente profissionais ativos e ordena por `nome, id`. A contagem utiliza o mesmo critério da listagem. PATCH preserva os campos omitidos, exige ao menos um campo e não permite `null` em `nome` ou `categoria`. Os campos de registro aceitam `null` explícito para limpar seus valores. Nomes iguais são permitidos.
 
-### Turmas
+## Leitos
+
+As rotas abaixo são habilitadas em desenvolvimento e testes. Não exigem autenticação nesta etapa; a integração com a autenticação pertence à Prioridade 5.
+
+| Método e caminho | Entrada | Sucesso | Respostas de erro documentadas |
+| --- | --- | --- | --- |
+| `POST /api/v1/unidades/{unidade_id}/leitos` | JSON `codigo` (até 30); campos extras recusados | 201, objeto criado | 404 unidade não encontrada; 409 código duplicado na unidade; 422 entrada inválida |
+| `GET /api/v1/unidades/{unidade_id}/leitos` | Query `limit` e `offset` | 200, página da unidade | 404 unidade não encontrada; 422 paginação inválida |
+| `GET /api/v1/leitos/{id}` | `id` UUID | 200, objeto consultado | 404 leito não encontrado; 422 UUID inválido |
+| `PATCH /api/v1/leitos/{id}` | JSON parcial com `codigo`; campos extras recusados | 200, objeto atualizado | 404 leito não encontrado; 409 código duplicado na unidade; 422 entrada inválida |
+
+Exemplo de criação:
+
+```json
+{"codigo":"LEITO-01"}
+```
+
+O código é único apenas dentro da unidade. A listagem usa os mesmos filtros para contagem e itens, ordena por `codigo, id` e não altera a situação do leito. PATCH preserva `id`, `unidade_id` e `situacao`.
+
+## Turmas
 
 | Método e caminho | Entrada | Sucesso | Erros específicos |
 | --- | --- | --- | --- |
@@ -208,8 +208,7 @@ Payload fictício de criação:
 
 O filtro por professor é aplicado tanto à contagem quanto aos itens. A listagem usa a ordenação fixa `nome, id`; páginas vazias retornam 200. PATCH preserva código e professor; `periodo` pode ser enviado como `null` para limpar o valor. Encerrar é idempotente e não remove dados.
 
-
-### Atendimentos
+## Atendimentos
 
 As rotas de atendimentos estão disponíveis somente em desenvolvimento e testes. A integração com autenticação e autorização existente fica para a Prioridade 5. Para criar episódios, configure `ATENDIMENTO_TEST_AUTHOR_ID` com o UUID de um usuário local ativo já existente no banco selecionado. A API não cria nem reativa esse usuário, e o cliente não pode informar autoria no JSON. Sem uma identidade local válida, o POST retorna 503.
 
@@ -232,7 +231,7 @@ Exemplo de criação:
 }
 ```
 
-### Sinais vitais
+## Sinais vitais
 
 As rotas de sinais vitais ficam disponíveis somente em desenvolvimento e testes. A
 integração com autenticação e autorização pertence à Prioridade 5. O POST usa
@@ -242,8 +241,8 @@ POST responde **503**. O cliente não pode enviar autoria no corpo.
 
 | Método e caminho | Entrada | Sucesso | Erros específicos |
 | --- | --- | --- | --- |
-| `POST /api/v1/atendimentos/{atendimento_id}/sinais-vitais` | UUID do atendimento e JSON com `medido_em` obrigatório | 201, aferição criada | 404 atendimento inexistente/fictício; 422 entrada inválida; 503 autoria local não configurada |
-| `GET /api/v1/atendimentos/{atendimento_id}/sinais-vitais` | Query `limit`, `offset`, `medido_desde` e `medido_ate` | 200, página de aferições | 404 atendimento inexistente/fictício; 422 query inválida |
+| `POST /api/v1/atendimentos/{atendimento_id}/sinais-vitais` | UUID do atendimento e JSON com `medido_em` obrigatório | 201, aferição criada | 404 atendimento inexistente ou fora do escopo fictício; 422 entrada inválida; 503 autoria local não configurada |
+| `GET /api/v1/atendimentos/{atendimento_id}/sinais-vitais` | Query `limit`, `offset`, `medido_desde` e `medido_ate` | 200, página de aferições | 404 atendimento inexistente ou fora do escopo fictício; 422 query inválida |
 | `GET /api/v1/sinais-vitais/{id}` | `id` UUID | 200, aferição consultada | 404 não encontrada; 422 UUID inválido |
 
 `medido_em`, `medido_desde` e `medido_ate` usam ISO 8601 com fuso. O período é
@@ -268,16 +267,15 @@ Exemplo fictício de criação:
 }
 ```
 
-
-### Agendamentos fictícios
+## Agendamentos fictícios
 
 | Método e caminho | Entrada | Sucesso | Erros específicos |
 | --- | --- | --- | --- |
-| `POST /api/v1/agendamentos` | JSON com `paciente_id`, `unidade_id`, `inicio_previsto_em` e `fim_previsto_em` opcional; campos extras recusados | 201, agendamento com `status=agendado` e `atendimento_id=null` | 404 paciente fictício ou unidade inexistente; 422 entrada inválida |
+| `POST /api/v1/agendamentos` | JSON com `paciente_id`, `unidade_id`, `inicio_previsto_em` e `fim_previsto_em` opcional; campos extras recusados | 201, agendamento com `status=agendado` e `atendimento_id=null` | 404 paciente fictício ativo ou unidade ativa não encontrado; 422 entrada inválida |
 | `GET /api/v1/agendamentos` | Query `limit`, `offset`, `paciente_id`, `unidade_id`, `status`, `inicio_previsto_de/ate` e `fim_previsto_de/ate` opcionais | 200, página de agendamentos | 422 filtro ou paginação inválida |
 | `GET /api/v1/agendamentos/{id}` | `id` UUID | 200, agendamento consultado | 404 não encontrado; 422 UUID inválido |
-| `PATCH /api/v1/agendamentos/{id}` | JSON parcial com `inicio_previsto_em` e/ou `fim_previsto_em`; campos extras recusados | 200, agendamento reagendado | 404 não encontrado; 422 entrada ou intervalo inválido |
-| `POST /api/v1/agendamentos/{id}/cancelamento` | `id` UUID | 200, agendamento com `status=cancelado` | 404 não encontrado; 422 UUID inválido |
+| `PATCH /api/v1/agendamentos/{id}` | JSON parcial com `inicio_previsto_em` e/ou `fim_previsto_em`; campos extras recusados | 200, agendamento reagendado | 404 não encontrado; 409 status diferente de `agendado`; 422 entrada ou intervalo inválido |
+| `POST /api/v1/agendamentos/{id}/cancelamento` | `id` UUID | 200, agendamento com `status=cancelado` | 404 não encontrado; 409 status diferente de `agendado`; 422 UUID inválido |
 
 Payload fictício de criação:
 
@@ -285,11 +283,7 @@ Payload fictício de criação:
 {"paciente_id":"00000000-0000-0000-0000-000000000101","unidade_id":"00000000-0000-0000-0000-000000000301","inicio_previsto_em":"2026-12-11T14:00:00Z","fim_previsto_em":"2026-12-11T14:30:00Z"}
 ```
 
-O paciente deve ser ativo e fictício, e a unidade deve estar ativa. A listagem usa a ordem fixa `inicio_previsto_em, id`. `fim_previsto_em` pode ser omitido ou enviado como `null`; quando informado, deve ser posterior ao início. Reagendar ou cancelar após o cancelamento retorna 409. O cancelamento preserva o registro. Esta área fica habilitada somente em desenvolvimento e testes; a integração com autenticação pertence à etapa seguinte.
-
-## Testes e acompanhamento
-
-Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, e cobrem os schemas gerados, as respostas documentadas e a validação HTTP. A geração do OpenAPI é verificada sem acesso ao banco. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).
+O paciente deve ser ativo e fictício, e a unidade deve estar ativa. A listagem usa a ordem fixa `inicio_previsto_em, id`. `fim_previsto_em` pode ser omitido ou enviado como `null`; quando informado, deve ser posterior ao início. Reagendar ou cancelar um registro com status diferente de `agendado` retorna 409. O cancelamento preserva o registro. Esta área fica habilitada somente em desenvolvimento e testes; a integração com autenticação pertence à etapa seguinte.
 
 ## Pacientes fictícios
 
@@ -313,3 +307,7 @@ O identificador é único (409 quando duplicado). IDs ausentes retornam 404 e
 entradas inválidas retornam 422. Em PATCH, campos omitidos são preservados.
 `nascimento` e `sexo` podem ser limpos com `null`. DELETE desativa o registro,
 retirando-o das listagens, e o backend fixa `ficticio=1` na criação.
+
+## Testes e acompanhamento
+
+Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, e cobrem os schemas gerados, as respostas documentadas e a validação HTTP. A geração do OpenAPI é verificada sem acesso ao banco. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).

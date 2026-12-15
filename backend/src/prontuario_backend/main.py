@@ -65,9 +65,8 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(router)
-    if settings.app_env in {"development", "test"}:
-        app.include_router(pacientes_router)
     if not production:
+        app.include_router(pacientes_router)
         app.include_router(agendamentos_router)
         app.include_router(atendimentos_router)
         app.include_router(medicamentos_router)
