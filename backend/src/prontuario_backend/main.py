@@ -16,6 +16,7 @@ from prontuario_backend.routes.atendimentos import router as atendimentos_router
 from prontuario_backend.routes.contextos_assistenciais import (
     router as contextos_assistenciais_router,
 )
+from prontuario_backend.routes.grupos import router as grupos_router
 from prontuario_backend.routes.leitos import router as leitos_router
 from prontuario_backend.routes.medicamentos import router as medicamentos_router
 from prontuario_backend.routes.profissionais import router as profissionais_router
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
 
     app.include_router(router)
     if not production:
+        app.include_router(grupos_router)
         app.include_router(atendimentos_router)
         app.include_router(medicamentos_router)
         app.include_router(turmas_router)
