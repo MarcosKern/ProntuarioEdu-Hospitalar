@@ -311,3 +311,23 @@ retirando-o das listagens, e o backend fixa `ficticio=1` na criação.
 ## Testes e acompanhamento
 
 Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, e cobrem os schemas gerados, as respostas documentadas e a validação HTTP. A geração do OpenAPI é verificada sem acesso ao banco. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).
+
+## Grupos de trabalho
+
+Disponível em desenvolvimento e testes. POST de grupo recebe `{"nome":"Grupo de simulação A"}`.
+A identidade local de autoria é obrigatória. POST de membro recebe `aluno_id` como UUID.
+
+| Método | Caminho | Resposta |
+| --- | --- | --- |
+| POST | `/api/v1/turmas/{turma_id}/grupos` | 201 |
+| GET | `/api/v1/turmas/{turma_id}/grupos` | 200, página |
+| GET | `/api/v1/grupos/{id}` | 200 |
+| PATCH | `/api/v1/grupos/{id}` | 200 |
+| POST | `/api/v1/grupos/{id}/encerramento` | 200 |
+| GET | `/api/v1/grupos/{grupo_id}/membros` | 200, página |
+| POST | `/api/v1/grupos/{grupo_id}/membros` | 201 |
+| DELETE | `/api/v1/grupos/{grupo_id}/membros/{membro_id}` | 204 |
+
+PATCH aceita somente `nome`. Recursos ausentes retornam 404, entradas inválidas
+retornam 422 e vínculos incompatíveis retornam 409. O encerramento do vínculo
+preserva seu histórico. A autoria indisponível retorna 503.

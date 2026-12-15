@@ -41,21 +41,7 @@ def _buscar_por_id(connection, membro_id, grupo_id):
     return dict(row) if row else None
 
 
-def listar_ativos(grupo_id):
-    """
-    Lista os membros ativos de um grupo que ainda possuem
-    matrícula ativa na turma correspondente.
-    """
-
-    if not isinstance(grupo_id, str) or not grupo_id:
-        raise ValueError("ID do grupo inválido.")
-
-    with engine().connect() as connection:
-        rows = (
-            connection.execute(
-                text(
-                    SELECT_MEMBRO
-                    + """
+FILTRO_MEMBROS_ATIVOS = """
                     INNER JOIN cadastro__grupos_trabalho g
                         ON g.id = gm.grupo_id
                     INNER JOIN cadastro__turma_alunos ta
@@ -67,16 +53,40 @@ def listar_ativos(grupo_id):
                       AND g.status = 'ativo'
                       AND ta.status = 'ativo'
                       AND ta.saiu_em IS NULL
-                    ORDER BY gm.entrou_em, gm.id
-                    """
-                ),
-                {"grupo_id": grupo_id},
-            )
-            .mappings()
-            .all()
-        )
+"""
 
-    return [dict(row) for row in rows]
+
+def listar_ativos(grupo_id):
+    itens, _ = _listar_ativos(grupo_id, None, 0)
+    return itens
+
+
+def listar_ativos_paginados(grupo_id, limite, deslocamento):
+    return _listar_ativos(grupo_id, limite, deslocamento)
+
+
+def _listar_ativos(grupo_id, limite, deslocamento):
+    """Lista vínculos ativos de alunos com matrícula ativa na turma."""
+    if not isinstance(grupo_id, str) or not grupo_id:
+        raise ValueError("ID do grupo inválido.")
+
+    params = {"grupo_id": grupo_id}
+    consulta = SELECT_MEMBRO + FILTRO_MEMBROS_ATIVOS + " ORDER BY gm.entrou_em, gm.id"
+    with engine().connect() as connection, connection.begin():
+        if limite is not None:
+            total = connection.execute(
+                text(
+                    "SELECT COUNT(*) FROM cadastro__grupo_membros gm "
+                    + FILTRO_MEMBROS_ATIVOS
+                ),
+                params,
+            ).scalar_one()
+            consulta += " LIMIT :limite OFFSET :deslocamento"
+            params.update(limite=limite, deslocamento=deslocamento)
+        rows = connection.execute(text(consulta), params).mappings().all()
+
+    itens = [dict(row) for row in rows]
+    return itens, len(itens) if limite is None else total
 
 
 def adicionar(grupo_id, aluno_id):

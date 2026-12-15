@@ -21,7 +21,7 @@ def swagger_config(settings: Settings):
         "openapi_tags": [
             {"name": "Agendamentos", "description": "Agendamentos fictícios."},
             {
-                "name": "Pacientes",
+                "name": "Grupos de trabalho",
                 "description": "Cadastro e consulta em ambiente educacional.",
             },
             {"name": "Desenvolvimento", "description": "Saúde da API e do MySQL."},
