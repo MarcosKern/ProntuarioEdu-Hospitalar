@@ -3,33 +3,13 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
-from tests.schema import create_domain_tables
 
-from prontuario_backend.config.database import engine
 from prontuario_backend.models.agendamentos import (
     buscar_por_id,
     cancelar,
     criar,
     reagendar,
 )
-
-
-@pytest.fixture
-def agendamentos_schema(atendimentos_schema):
-    db = engine()
-
-    try:
-        with db.begin() as connection:
-            create_domain_tables(
-                connection,
-                "assistencial__agendamentos",
-            )
-
-        yield db
-
-    finally:
-        with db.begin() as connection:
-            connection.execute(text("DROP TABLE IF EXISTS assistencial__agendamentos"))
 
 
 def criar_dependencias(connection, ficticio=1):
