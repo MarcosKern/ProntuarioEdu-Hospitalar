@@ -1,8 +1,20 @@
 # ProntuarioEdu-Hospitalar
 
-API de prontuário educacional compartilhada por Desktop Python, Web responsiva e futuras integrações. O backend usa **Python 3.12, FastAPI MVC, MySQL 8.4, SQLAlchemy/PyMySQL, Alembic e JWT local**. Desktop e Web ainda não têm aplicações executáveis; a tecnologia da Web e o toolkit Desktop estão em aberto.
+API de prontuário educacional compartilhada por Desktop Python, Web responsiva e futuras integrações. O backend usa **Python 3.12, FastAPI MVC, MySQL 8.4, SQLAlchemy/PyMySQL, Alembic e JWT local**. A interface Web usa Django 5.2 e CSS próprio.
 
 ## Começar
+
+### Abrir a demonstração Web
+
+Na raiz do projeto, execute com Docker Compose 2.24.4 ou posterior.
+
+```bash
+docker compose -f web/compose.demo.yaml up --build --wait
+```
+
+Abra [a Emergência com dados fictícios](http://127.0.0.1:3001) na máquina que executa o Docker. No Codex Cloud, use o Chrome do Desktop compartilhado. O [guia da Web](web/README.md) explica como mudar a porta, parar a demo e conectar à API.
+
+### Iniciar a API
 
 **[Subir Docker e abrir o Swagger → backend/README.md](backend/README.md)**
 
@@ -29,7 +41,7 @@ backend/        API, scripts, migrations, Compose, testes e referências técnic
   docker/mysql/ Imagem e inicialização do MySQL de desenvolvimento/testes
 .devcontainer/  Ferramentas e extensões do Codespace
 desktop/        Estrutura prevista do cliente Python
-web/            Estrutura prevista do cliente responsivo
+web/            Cliente responsivo em Django
 contracts/      Exportação OpenAPI e compatibilidade entre clientes
 docs/           Arquitetura, decisões, governança e histórico
 infra/          Orientação de hospedagem; não contém outro Compose

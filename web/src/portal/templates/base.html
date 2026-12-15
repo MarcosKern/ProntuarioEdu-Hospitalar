@@ -1,0 +1,50 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ProntuárioEdu Hospitalar{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'portal/app.css' %}">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <aside class="sidebar" data-unit="{{ active_unit.kind }}">
+    <a class="brand" href="{% url 'home' %}">
+      {% include "icon.html" with graphic=brand only %}
+      <span>ProntuárioEdu<small>Hospitalar</small></span>
+    </a>
+    <nav class="units" aria-label="Unidades">
+      <h2>Unidades</h2>
+      <ul>
+        {% for unit in units %}
+          <li><a href="{% url 'unit' unit.id %}" {% if unit.id == active_unit.id %}aria-current="page"{% endif %}>
+            {% include "icon.html" with graphic=unit.icon only %}{{ unit.nome }}
+          </a></li>
+        {% endfor %}
+
+      </ul>
+    </nav>
+    {% if modules %}
+      <nav class="modules" aria-label="Módulos">
+        <h2>Módulos</h2>
+        <ul>
+          {% for module in modules %}
+            <li>
+              {% if module.url %}<a href="{{ module.url }}" {% if visit %}aria-current="page"{% endif %}>
+                {% include "icon.html" with graphic=module.icon only %}{{ module.label }}
+              </a>{% else %}<span class="unavailable" aria-disabled="true" title="{% if module.label == 'Sinais Vitais' %}Selecione um atendimento para acessar{% else %}Módulo ainda indisponível{% endif %}">
+                {% include "icon.html" with graphic=module.icon only %}{{ module.label }}
+              </span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
+  </aside>
+  <main id="conteudo">
+    {% block content %}{% endblock %}
+  </main>
+  {% if demo %}<p class="demo-status" role="note">Modo demonstração · Dados fictícios</p>{% endif %}
+</body>
+</html>
