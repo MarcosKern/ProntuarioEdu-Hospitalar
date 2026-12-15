@@ -24,6 +24,36 @@ AUTH_OPERATION_ERRORS = {
 }
 
 OPERATIONS = {
+    ("/api/v1/agendamentos", "post"): (
+        "criar_agendamento",
+        "AgendamentoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/agendamentos", "get"): (
+        "listar_agendamentos",
+        "PageResponse_AgendamentoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "get"): (
+        "buscar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "patch"): (
+        "reagendar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}/cancelamento", "post"): (
+        "cancelar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
     ("/health", "get"): ("check_health", "HealthResponse", 200, None),
     ("/api/v1/unidades", "post"): (
         "criar_unidade",
@@ -365,6 +395,14 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         (parameter,) = operation["parameters"]
         assert (parameter["name"], parameter["in"]) == ("id", "path")
         assert parameter["schema"]["format"] == "uuid"
+
+    if path.startswith("/api/v1/agendamentos"):
+        assert operation["tags"] == ["Agendamentos"]
+        errors.add("422")
+        if method != "get" or "{id}" in path:
+            errors.add("404")
+        if method == "patch" or path.endswith("/cancelamento"):
+            errors.add("409")
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
