@@ -1,0 +1,2 @@
+{% load static %}
+<span class="icon" style="--ink: {{ graphic.color }}" aria-hidden="true">{% if graphic.file %}<span class="art" style="--asset: url('{% static graphic.file %}')"></span>{% else %}{{ graphic.symbol }}{% endif %}</span>

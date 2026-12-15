@@ -1,0 +1,8 @@
+<header class="banner">
+  {% if active_unit.icon %}<span class="badge">{% include "icon.html" with graphic=active_unit.icon only %}</span>
+  {% else %}<span class="avatar" aria-hidden="true">{{ person.initials }}</span>{% endif %}
+  <div><h1>{{ person.nome }}</h1>
+    <p>{{ person.identificador }}{% if person.demo_bed %} · Leito {{ person.demo_bed }}{% elif active_unit %} · {{ active_unit.nome }}{% endif %}</p>
+    {% if visit.diagnostico_resumo %}<p><em>{{ visit.diagnostico_resumo }}</em></p>{% endif %}
+  </div>
+</header>

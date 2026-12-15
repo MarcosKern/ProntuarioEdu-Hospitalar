@@ -1,24 +1,30 @@
-# Web responsiva
+# ProntuárioEdu para Web
 
-Tecnologia em aberto. A interface deve funcionar em desktop e dispositivos móveis e consumir a mesma API pública do Desktop.
+Frontend educacional em Django 5.2 LTS, com templates renderizados no servidor e CSS próprio. A interface usa HTTP e os [contratos públicos](../contracts/README.md) do FastAPI. O Django não precisa de banco próprio.
 
-- `src`: reservado até a escolha da tecnologia e de sua organização nativa.
-- `tests`: testes futuros de comportamento, integração e acessibilidade.
+## Subir com o backend isolado
 
-Não há framework, gerenciador de pacotes, manifesto ou build definido. A decisão futura deve considerar responsividade, acessibilidade, autenticação, manutenção e eventual PWA. Não importar módulos Python internos do servidor nem acessar diretamente seu banco.
+Na raiz do repositório, com Docker Compose 2.24.4 ou posterior:
 
-## Divisão de competências no desenvolvimento
+```bash
+docker compose -p prontuario-web -f backend/compose.test.yaml -f backend/compose.web.yaml up --build --wait
+```
 
-| Responsabilidade conceitual | Conteúdo | Limite |
-| --- | --- | --- |
-| Apresentação | Componentes, páginas, formulários, navegação e acessibilidade | Não contém acesso direto ao banco ou segredos do servidor |
-| Coordenação dos fluxos | Carregamento, erros, sessão e ações do usuário | Não é fonte autoritativa de permissões ou regras clínicas |
-| Comunicação com API | Transporte, esquemas públicos e tradução dos erros | Não usa modelos internos do Back-end |
-| Configuração | URL pública da API e composição das ferramentas escolhidas | Variáveis enviadas ao navegador não são secretas |
+Acesse [localhost:3000](http://localhost:3000). Somente o frontend é publicado para navegação, em loopback. O Django chama `http://backend:8000` na rede interna. O MySQL reutiliza a configuração descartável do Compose de teste em volume próprio do projeto Compose. Se a porta 3307 estiver ocupada, escolha outra com `MYSQL_TEST_PORT`. Use esse stack apenas com registros fictícios.
 
-Essas são competências, não nomes de diretórios impostos. Depois de escolher o framework, documente como suas convenções representam cada responsabilidade; mantenha `src/` reservado até lá.
+A interface consulta unidades e leitos, pacientes, atendimentos e aferições. A lista da unidade no modo API mostra leitos. O contrato atual de pacientes não oferece filtro por unidade ou associação ao leito, então a consulta de pacientes fica na seção própria. O formulário de sinais vitais usa as medidas e a escala numérica aceitas pela API. Para registrar, defina `ATENDIMENTO_TEST_AUTHOR_ID` com o UUID de um usuário ativo já existente no banco isolado e recrie o serviço. Os endpoints clínicos atuais pertencem aos ambientes de desenvolvimento e teste.
 
-Para desenvolver um fluxo: revisar contrato e estados de erro, implementar comunicação, montar a experiência visual e verificar o comportamento em computador e celular. Testar teclado, toque, foco, leitores de tela e estados de rede. Esconder um botão não protege uma operação: o servidor deve negar acessos indevidos. Cache de dados sensíveis, PWA e offline exigem decisões explícitas.
+## Ver os dados de exemplo
 
+```bash
+docker build -t prontuario-web:demo web
+docker run --rm -p 127.0.0.1:3000:3000 -e WEB_DEMO=1 prontuario-web:demo
+```
 
-Os testes futuros devem cobrir componentes/fluxos isolados, integração HTTP e acessibilidade. Inclua estados de carregamento, sessão expirada, permissão negada e falha de rede. Não há comando de build ou de testes até a escolha da tecnologia. O [contrato público](../contracts/README.md) é compartilhado com o Desktop.
+O modo demonstração é uma consulta de exemplos sintéticos, com unidades, pacientes, leitos ilustrativos, atendimentos e uma aferição. Ele abre na Emergência e funciona sozinho. Os exemplos ficam em `src/portal/demo.py` e nenhuma gravação é habilitada nesse modo. Para ver a API real, suba o stack da seção anterior depois de parar esse contêiner.
+
+## Referência visual
+
+[modulos-prontuario-edu](https://www.canva.com/design/DAHbNvpmkdA) orienta o painel de unidades e pacientes, o cabeçalho de atendimento e o formulário de sinais vitais. Os módulos do protótipo que ainda carecem de contratos aparecem indisponíveis. Glasgow, escalas de dor alternativas e IMC ficam fora do cadastro atual.
+
+Os componentes referenciam os IDs de mídia do Canva e aplicam as cores do design. Para usar os originais, exporte os ícones como PNG transparente e salve cada um em `src/portal/static/portal/canva/<ID>.png`. O conjunto original não pôde ser baixado neste ambiente. Até a inclusão dos PNGs, a UI mostra símbolos locais como substitutos. Os IDs estão em `src/portal/views.py`.

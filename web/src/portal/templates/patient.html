@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Atendimentos · ProntuárioEdu{% endblock %}
+{% block content %}
+  {% include "patient_header.html" %}
+  <section class="listing">
+    <h2>Atendimentos</h2>
+    {% for visit in visits %}
+      <a class="row" href="{% url 'vitals' person.id visit.id %}">
+        <span class="avatar" aria-hidden="true">♥</span>
+        <div><strong>{{ visit.unit }}</strong><small>{{ visit.tipo_atendimento|capfirst }} · {{ visit.status|capfirst }} · {{ visit.date|date:"d/m/Y H:i" }}</small>
+          {% if visit.diagnostico_resumo %}<small><em>{{ visit.diagnostico_resumo }}</em></small>{% endif %}</div>
+        <span class="arrow" aria-hidden="true">›</span>
+      </a>
+    {% empty %}<p class="empty">Nenhum atendimento registrado para este paciente.</p>{% endfor %}
+    {% include "pager.html" %}
+    <p><a class="text-link" href="{% url 'patients' %}">Voltar para pacientes</a></p>
+  </section>
+{% endblock %}

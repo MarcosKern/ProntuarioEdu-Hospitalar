@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Sinais Vitais · ProntuárioEdu{% endblock %}
+{% block content %}
+  {% include "patient_header.html" %}
+  <section class="panel vital-panel">
+    <div class="section-title">
+      {% include "icon.html" with graphic=modules.0.icon only %}<h2>Sinais Vitais</h2>
+      <a href="{% url 'patient' person.id %}" class="text-link">Atendimentos</a>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="notice" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <fieldset class="entry" {% if demo %}disabled{% endif %}>
+        <legend class="sr-only">Aferição</legend>
+        <div class="field date-field">{{ form.medido_em.label_tag }}{{ form.medido_em }}{{ form.medido_em.errors }}</div>
+        <div class="measures">
+          {% for field in measures %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+        </div>
+        <fieldset class="pain">
+          <legend>Avaliação da Dor</legend>
+          <div class="faces">
+            {% for choice, face in pain %}
+              <label for="{{ choice.id_for_label }}" class="face">
+                {{ choice.tag }}
+                {% include "icon.html" with graphic=face only %}
+                <strong>{{ choice.data.value }}</strong>
+                <small>{{ choice.choice_label }}</small>
+              </label>
+            {% endfor %}
+          </div>
+          {{ form.dor_num.errors }}
+        </fieldset>
+        <div class="field notes">{{ form.observacoes.label_tag }}{{ form.observacoes }}{{ form.observacoes.errors }}</div>
+        <button type="submit" class="primary">Registrar Sinais Vitais</button>
+      </fieldset>
+      {% if demo %}<p class="hint">O registro está disponível no modo conectado à API.</p>{% endif %}
+    </form>
+  </section>
+  <section class="panel history" id="historico">
+    <h2>Histórico</h2>
+    {% for reading in readings %}
+      <article class="reading">
+        <h3>{{ reading.date|date:"d/m/Y H:i" }}</h3>
+        <dl>
+          {% if reading.pas is not None or reading.pad is not None %}<div><dt>PA (mmHg)</dt><dd>{{ reading.pas|default_if_none:"—" }} / {{ reading.pad|default_if_none:"—" }}</dd></div>{% endif %}
+          {% if reading.fc is not None %}<div><dt>FC (bpm)</dt><dd>{{ reading.fc }}</dd></div>{% endif %}
+          {% if reading.fr is not None %}<div><dt>FR (irpm)</dt><dd>{{ reading.fr }}</dd></div>{% endif %}
+          {% if reading.temperatura is not None %}<div><dt>Temperatura (°C)</dt><dd>{{ reading.temperatura }}</dd></div>{% endif %}
+          {% if reading.spo2 is not None %}<div><dt>SpO₂ (%)</dt><dd>{{ reading.spo2 }}</dd></div>{% endif %}
+          {% if reading.glicemia is not None %}<div><dt>Glicemia (mg/dL)</dt><dd>{{ reading.glicemia }}</dd></div>{% endif %}
+          {% if reading.diurese is not None %}<div><dt>Diurese (mL)</dt><dd>{{ reading.diurese }}</dd></div>{% endif %}
+          {% if reading.peso is not None %}<div><dt>Peso (kg)</dt><dd>{{ reading.peso }}</dd></div>{% endif %}
+          {% if reading.altura is not None %}<div><dt>Altura (cm)</dt><dd>{{ reading.altura }}</dd></div>{% endif %}
+          {% if reading.dor_num is not None %}<div><dt>Dor</dt><dd>{{ reading.dor_num }}/10</dd></div>{% endif %}
+        </dl>
+        {% if reading.observacoes %}<p>{{ reading.observacoes }}</p>{% endif %}
+      </article>
+    {% empty %}<p class="empty">Nenhuma aferição registrada.</p>{% endfor %}
+    {% include "pager.html" %}
+  </section>
+{% endblock %}
