@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from test_agendamentos_cadastro import criar_dependencias
 
 from prontuario_backend.main import app
@@ -51,3 +52,42 @@ def test_ciclo_agendamento(agendamentos_schema):
         cancelamento = f"{detalhe}/cancelamento"
         assert client.post(cancelamento).json()["status"] == "cancelado"
         assert client.post(cancelamento).status_code == 409
+
+
+def test_agendamento_de_paciente_nao_ficticio_nao_aparece_na_api(agendamentos_schema):
+    with agendamentos_schema.begin() as connection:
+        paciente_ficticio, unidade, _ = criar_dependencias(connection)
+        paciente_nao_ficticio, _, _ = criar_dependencias(connection, ficticio=0)
+        agendamento_visivel, agendamento_oculto = str(uuid4()), str(uuid4())
+        connection.execute(
+            text("""
+                INSERT INTO assistencial__agendamentos
+                    (id, paciente_id, unidade_id, inicio_previsto_em, status)
+                VALUES (:id, :paciente, :unidade, '2026-12-11 13:00:00', 'agendado')
+            """),
+            [
+                {
+                    "id": agendamento_visivel,
+                    "paciente": paciente_ficticio,
+                    "unidade": unidade,
+                },
+                {
+                    "id": agendamento_oculto,
+                    "paciente": paciente_nao_ficticio,
+                    "unidade": unidade,
+                },
+            ],
+        )
+
+    with TestClient(app, base_url="http://localhost") as client:
+        rota = "/api/v1/agendamentos"
+        pagina = client.get(rota, params={"unidade_id": unidade}).json()
+        assert pagina["total"] == 1
+        assert [item["id"] for item in pagina["items"]] == [agendamento_visivel]
+
+        pagina_oculta = client.get(
+            rota, params={"paciente_id": paciente_nao_ficticio}
+        ).json()
+        assert pagina_oculta["total"] == 0
+        assert pagina_oculta["items"] == []
+        assert client.get(f"{rota}/{agendamento_oculto}").status_code == 404

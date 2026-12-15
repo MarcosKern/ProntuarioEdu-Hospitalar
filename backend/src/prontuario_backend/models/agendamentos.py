@@ -12,7 +12,15 @@ STATUS_AGENDADO = "agendado"
 STATUS_CANCELADO = "cancelado"
 
 
-SELECT_AGENDAMENTOS = """
+AGENDAMENTOS_FICTICIOS = """
+FROM assistencial__agendamentos a
+JOIN cadastro__pacientes p
+    ON p.id = a.paciente_id
+WHERE p.ficticio = 1
+"""
+
+SELECT_AGENDAMENTOS = (
+    """
 SELECT
     a.id,
     a.paciente_id,
@@ -23,11 +31,9 @@ SELECT
     a.status,
     a.atendimento_id,
     a.criado_em
-FROM assistencial__agendamentos a
-JOIN cadastro__pacientes p
-    ON p.id = a.paciente_id
-WHERE p.ficticio = 1
 """
+    + AGENDAMENTOS_FICTICIOS
+)
 
 
 def _buscar_por_id(connection, agendamento_id, *, bloquear=False):
@@ -203,16 +209,7 @@ def listar(
         # aos filtros, sem considerar a paginação.
 
         total = connection.execute(
-            text(
-                """
-                SELECT COUNT(*)
-                FROM assistencial__agendamentos a
-                JOIN cadastro__pacientes p
-                    ON p.id = a.paciente_id
-                WHERE p.ficticio = 1
-                """
-                + filtros
-            ),
+            text("SELECT COUNT(*) " + AGENDAMENTOS_FICTICIOS + filtros),
             parametros,
         ).scalar_one()
 
