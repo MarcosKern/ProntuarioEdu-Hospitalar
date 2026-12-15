@@ -10,7 +10,12 @@ SELECT_SINAL_VITAL = """
 SELECT id, atendimento_id, registrado_por_usuario_id, medido_em,
        pas, pad, fc, fr, temperatura, spo2, glicemia, diurese,
        peso, altura, dor_num, observacoes, criado_em
-FROM clinico__sinais_vitais
+FROM clinico__sinais_vitais s
+WHERE EXISTS (
+    SELECT 1 FROM cadastro__atendimentos a
+    JOIN cadastro__pacientes p ON p.id = a.paciente_id
+    WHERE a.id = s.atendimento_id AND p.ficticio = 1
+)
 """
 
 CAMPOS_DECIMAL = {
@@ -30,7 +35,7 @@ CAMPOS_DECIMAL = {
 def _buscar_por_id(connection, sinal_vital_id):
     row = (
         connection.execute(
-            text(SELECT_SINAL_VITAL + " WHERE id = :id"),
+            text(SELECT_SINAL_VITAL + " AND s.id = :id"),
             {"id": sinal_vital_id},
         )
         .mappings()
@@ -55,7 +60,7 @@ def listar_por_atendimento(atendimento_id):
                 text(
                     SELECT_SINAL_VITAL
                     + """
-WHERE atendimento_id = :atendimento_id
+AND s.atendimento_id = :atendimento_id
 ORDER BY medido_em DESC, id
 """
                 ),
@@ -118,7 +123,10 @@ def registrar(dados):
             ),
             parametros,
         )
-        return _buscar_por_id(connection, sinal_vital_id)
+        sinal_vital = _buscar_por_id(connection, sinal_vital_id)
+        if sinal_vital is None:
+            raise ValueError("Somente atendimentos fictícios podem receber aferições")
+        return sinal_vital
 
 
 def _normalizar_medido_em(valor):
