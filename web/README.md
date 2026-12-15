@@ -16,15 +16,28 @@ A interface consulta unidades e leitos, pacientes, atendimentos e aferições. A
 
 ## Ver os dados de exemplo
 
+Na raiz do repositório:
+
 ```bash
-docker build -t prontuario-web:demo web
-docker run --rm -p 127.0.0.1:3000:3000 -e WEB_DEMO=1 prontuario-web:demo
+docker compose -f web/compose.demo.yaml up --build -d
 ```
 
-O modo demonstração é uma consulta de exemplos sintéticos, com unidades, pacientes, leitos ilustrativos, atendimentos e uma aferição. Ele abre na Emergência e funciona sozinho. Os exemplos ficam em `src/portal/demo.py` e nenhuma gravação é habilitada nesse modo. Para ver a API real, suba o stack da seção anterior depois de parar esse contêiner.
+Abra [localhost:3001](http://localhost:3001). A página exibe **Modo demonstração · Dados fictícios** e abre na Emergência. Há unidades, pacientes, leitos ilustrativos, atendimentos e uma aferição. Os exemplos vêm de `src/portal/demo.py`. A demonstração funciona sem o backend e pode rodar junto com o modo API da porta 3000.
+
+Se já tiver a imagem `prontuario-web:demo`, pode reaproveitá-la em vez do Compose:
+
+```bash
+docker run --rm -p 127.0.0.1:3001:3000 -e WEB_DEMO=1 prontuario-web:demo
+```
+
+No mapeamento acima, `3001` é a porta no seu computador e `3000` é a porta dentro do container. Se a 3001 também estiver ocupada, escolha outra porta local. Com Compose, use por exemplo `WEB_DEMO_PORT=3002 docker compose -f web/compose.demo.yaml up --build -d` e abra a porta 3002.
+
+No modo API, a lista começa vazia quando o banco do ambiente ainda não tem pacientes. Os exemplos aparecem apenas no modo demonstração.
 
 ## Referência visual
 
-[modulos-prontuario-edu](https://www.canva.com/design/DAHbNvpmkdA) orienta o painel de unidades e pacientes, o cabeçalho de atendimento e o formulário de sinais vitais. Os módulos do protótipo que ainda carecem de contratos aparecem indisponíveis. Glasgow, escalas de dor alternativas e IMC ficam fora do cadastro atual.
+[modulos-prontuario-edu](https://www.canva.com/design/DAHbNvpmkdA) orienta o painel de unidades e pacientes, o cabeçalho de atendimento e a tela de sinais vitais. Os ícones em `src/portal/static/portal/canva/` foram extraídos como caminhos vetoriais do PDF fornecido. As fontes locais Inter, Poppins e Nunito Sans têm suas licenças em `src/portal/static/portal/fonts/`.
 
-Os componentes referenciam os IDs de mídia do Canva e aplicam as cores do design. Para usar os originais, exporte os ícones como PNG transparente e salve cada um em `src/portal/static/portal/canva/<ID>.png`. O conjunto original não pôde ser baixado neste ambiente. Até a inclusão dos PNGs, a UI mostra símbolos locais como substitutos. Os IDs estão em `src/portal/views.py`.
+Emergência, Internação e UTI exibem os módulos assistenciais comuns. A Maternidade acrescenta Parto Seguro, Apgar/Capurro e Triagem Neonatal. O Centro cirúrgico acrescenta Cirurgia Segura. A CME exibe Rastreio de Kits, Área Suja, Estoque e Esterilização.
+
+Sinais Vitais fica acessível a partir de um atendimento. Os módulos sem contrato HTTP aparecem indisponíveis. A tela mostra a referência visual de Glasgow sem enviar esses campos. O IMC é calculado localmente a partir de peso em kg e altura em cm e fica fora da requisição.

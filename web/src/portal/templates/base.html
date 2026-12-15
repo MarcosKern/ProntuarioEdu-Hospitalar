@@ -9,12 +9,12 @@
 </head>
 <body>
   <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-  <aside class="sidebar">
+  <aside class="sidebar" data-unit="{{ active_unit.kind }}">
     <a class="brand" href="{% url 'home' %}">
       {% include "icon.html" with graphic=brand only %}
       <span>ProntuárioEdu<small>Hospitalar</small></span>
     </a>
-    <nav aria-label="Unidades">
+    <nav class="units" aria-label="Unidades">
       <h2>Unidades</h2>
       <ul>
         {% for unit in units %}
@@ -22,7 +22,7 @@
             {% include "icon.html" with graphic=unit.icon only %}{{ unit.nome }}
           </a></li>
         {% endfor %}
-        <li><a href="{% url 'patients' %}"><span class="icon" aria-hidden="true">●</span>Pacientes</a></li>
+
       </ul>
     </nav>
     {% if modules %}
@@ -33,7 +33,7 @@
             <li>
               {% if module.url %}<a href="{{ module.url }}" {% if visit %}aria-current="page"{% endif %}>
                 {% include "icon.html" with graphic=module.icon only %}{{ module.label }}
-              </a>{% else %}<span class="unavailable" aria-disabled="true">
+              </a>{% else %}<span class="unavailable" aria-disabled="true" title="{% if module.label == 'Sinais Vitais' %}Selecione um atendimento para acessar{% else %}Módulo ainda indisponível{% endif %}">
                 {% include "icon.html" with graphic=module.icon only %}{{ module.label }}
               </span>{% endif %}
             </li>
@@ -43,8 +43,11 @@
     {% endif %}
   </aside>
   <main id="conteudo">
-    {% if demo %}<p class="demo">Modo demonstração · Dados fictícios</p>{% endif %}
     {% block content %}{% endblock %}
+    <footer class="context-strip">
+      {% if demo %}<span>Modo demonstração · Dados fictícios</span>{% endif %}
+      <a href="{% url 'patients' %}">Consultar pacientes</a>
+    </footer>
   </main>
 </body>
 </html>

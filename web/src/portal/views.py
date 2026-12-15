@@ -13,55 +13,54 @@ from . import api, demo
 from .forms import MEASUREMENTS, VitalsForm
 
 PAGE_SIZE = 20
-UNIT_ICONS = (
-    ("emerg", "MAFceiyxrzM", "◉", "#e6a23c"),
-    ("intern", "MAG6j_f1rbs", "▰", "#5db0e8"),
-    ("matern", "MAHRnvyrNws", "◉", "#d98eaa"),
-    ("uti", "MAFFK0pyD-c", "♥", "#d76b78"),
-    ("cirurg", "MAE4vfvFXD8", "✂", "#8b9ba8"),
-    ("cme", "MAGccyybt8Y", "✚", "#65a99a"),
+UNIT_STYLES = (
+    ("emerg", "emergencia", "#ab6702"),
+    ("intern", "internacao", "#004369"),
+    ("matern", "maternidade", "#ab3a64"),
+    ("uti", "uti", "#a92332"),
+    ("cirurg", "centro-cirurgico", "#556069"),
+    ("cme", "cme", "#10364f"),
 )
-MODULES = (
-    ("Sinais Vitais", "MAEC6sQWmNg", "♥", "#5db0e8"),
-    ("Prescrição Médica", "MAHUM94ROQE", "▤", "#8b7bcb"),
-    ("Prescrição ENF", "MAES50qG0GY", "▤", "#65a99a"),
-    ("Cuidados", "MAFBrzK6EIo", "✚", "#399fa8"),
-    ("Anotações", "MAG7HpvlOmc", "▤", "#8b9ba8"),
-    ("Escalas", "MAHEakzSyNY", "≡", "#7c91a6"),
-    ("Sepse", "MAFcfvPO9yI", "◇", "#d76b78"),
-    ("Dispositivos", "MAEeniq-ZJM", "⌁", "#6f91b8"),
-    ("Balanço Hídrico", "MAEta2QGZCc", "◈", "#65a99a"),
+SHARED_MODULES = (
+    ("Sinais Vitais", "sinais-vitais"),
+    ("Prescrição Médica", "prescricao-medica"),
+    ("Prescrição ENF", "prescricao-enf"),
+    ("Cuidados", "cuidados"),
+    ("Anotações", "anotacoes"),
+    ("Escalas", "escalas"),
+    ("Sepse", "sepse"),
+    ("Dispositivos", "dispositivos"),
+    ("Balanço Hídrico", "balanco-hidrico"),
 )
-PAIN_ICONS = (
-    ("MAEAogQn5wA", "☺", "#4f9b83"),
-    ("MAG2b3UnvAc", "☺", "#4f9b83"),
-    ("MAD2Uu92YHw", "☻", "#b18425"),
-    ("MAFcf9hYk2o", "☹", "#b76725"),
-    ("MAFzeFs4EAo", "☹", "#c34b3a"),
-    ("MAF0-QlJgNw", "☹", "#a92332"),
+MATERNITY_MODULES = (
+    ("Parto Seguro", "parto-seguro"),
+    ("Apgar/Capurro", "apgar-capurro"),
+    ("Triagem Neonatal", "triagem-neonatal"),
+)
+CME_MODULES = (
+    ("Rastreio de Kits", "rastreio-de-kits"),
+    ("Área Suja", "area-suja"),
+    ("Estoque", "estoque"),
+    ("Esterilização", "esterilizacao"),
 )
 
 
-def icon(media_id, fallback, color):
-    relative = f"portal/canva/{media_id}.png"
-    local = settings.BASE_DIR / "static" / relative
-    return {
-        "file": relative if local.is_file() else "",
-        "symbol": fallback,
-        "color": color,
-    }
+def icon(name):
+    return f"portal/canva/{name}.svg"
 
 
-def unit_icon(row):
+def style_unit(row):
     name = "".join(
         char
         for char in unicodedata.normalize("NFKD", row["nome"].casefold())
         if not unicodedata.combining(char)
     )
-    for prefix, *graphic in UNIT_ICONS:
-        if prefix in name:
-            return icon(*graphic)
-    return icon("MAG6j_f1rbs", "▰", "#5db0e8")
+    # Match the configured unit name before trying a generic type.
+    for value in (name, str(row.get("tipo") or "").casefold()):
+        for prefix, key, color in UNIT_STYLES:
+            if any(word.startswith(prefix) for word in value.split()):
+                return row | {"kind": key, "icon": icon(key), "badge": color}
+    return row | {"kind": "", "icon": icon("internacao"), "badge": "#10364f"}
 
 
 def get_units():
@@ -70,29 +69,41 @@ def get_units():
         if settings.DEMO
         else api.request("unidades", query={"limit": 100})["items"]
     )
-    return [row | {"icon": unit_icon(row)} for row in rows]
+    return [style_unit(row) for row in rows]
 
 
-def modules(active_url=None):
+def modules(unit_kind, vitals_url=None):
+    if unit_kind == "cme":
+        entries = CME_MODULES
+    else:
+        entries = SHARED_MODULES
+        if unit_kind == "maternidade":
+            entries += MATERNITY_MODULES
+        elif unit_kind == "centro-cirurgico":
+            entries += (("Cirurgia Segura", "cirurgia-segura"),)
     return [
         {
             "label": label,
-            "icon": icon(media_id, symbol, color),
-            "url": active_url if i == 0 else None,
+            "icon": icon(key),
+            "url": vitals_url if key == "sinais-vitais" else None,
         }
-        for i, (label, media_id, symbol, color) in enumerate(MODULES)
+        for label, key in entries
     ]
 
 
 def page(request, template, *, units=(), **context):
     status = context.pop("status", 200)
+    selected = context.get("active_unit")
+    vitals_url = context.pop("vitals_url", None)
+    if selected or vitals_url:
+        context["modules"] = modules(selected["kind"] if selected else "", vitals_url)
     return render(
         request,
         template,
         {
             "units": units,
             "demo": settings.DEMO,
-            "brand": icon("MAFceTTdTtU", "✚", "#f5fbf9"),
+            "brand": icon("marca"),
             **context,
         },
         status=status,
@@ -184,8 +195,14 @@ def patients(request):
 @screen("GET", "HEAD")
 def unit(request, unit_id):
     units = get_units()
+    selected = next((row for row in units if row["id"] == str(unit_id)), None)
+    if selected is None:
+        if settings.DEMO:
+            raise Http404
+        selected = style_unit(api.request(f"unidades/{unit_id}"))
+    if selected["kind"] == "cme":
+        return page(request, "cme.html", units=units, active_unit=selected)
     if settings.DEMO:
-        selected = find(units, unit_id)
         cards = [
             patient_card(row)
             for row in demo.PATIENTS
@@ -200,7 +217,6 @@ def unit(request, unit_id):
             cards=cards,
             total=len(cards),
         )
-    selected = api.request(f"unidades/{unit_id}")
     offset = offset_from(request)
     beds = api.request(
         f"unidades/{unit_id}/leitos", query={"limit": PAGE_SIZE, "offset": offset}
@@ -232,11 +248,23 @@ def patient(request, patient_id):
             f"pacientes/{patient_id}/atendimentos",
             query={"limit": PAGE_SIZE, "offset": offset},
         )
-    names = {row["id"]: row["nome"] for row in units}
+    units_by_id = {row["id"]: row for row in units}
+    unit_id = (
+        record.get("demo_unit")
+        if settings.DEMO
+        else (
+            result["items"][0]["unidade_id"]
+            if result["total"] == 1 and result["items"]
+            else None
+        )
+    )
+    selected = units_by_id.get(unit_id)
     visits = [
         row
         | {
-            "unit": names.get(row["unidade_id"], "Unidade do atendimento"),
+            "unit": units_by_id.get(row["unidade_id"], {}).get(
+                "nome", "Unidade do atendimento"
+            ),
             "date": parse_datetime(row["admissao_em"]),
         }
         for row in result["items"]
@@ -252,7 +280,8 @@ def patient(request, patient_id):
         units=units,
         person=patient_card(record),
         visits=visits,
-        modules=modules(vitals_url),
+        active_unit=selected,
+        vitals_url=vitals_url,
         pager=pagination(result, offset),
     )
 
@@ -318,9 +347,12 @@ def vitals(request, patient_id, visit_id):
         form=form,
         measures=[form[key] for key, _, _ in MEASUREMENTS],
         pain=zip(
-            form["dor_num"], [icon(*graphic) for graphic in PAIN_ICONS], strict=True
+            form["dor_num"],
+            [icon(f"dor-{value}") for value in (0, 2, 4, 6, 8, 10)],
+            strict=True,
         ),
         readings=readings,
         pager=pagination(result, offset),
-        modules=modules(reverse("vitals", args=[patient_id, visit_id])),
+        vitals_url=reverse("vitals", args=[patient_id, visit_id]),
+        vitals_icon=icon("sinais-vitais"),
     )

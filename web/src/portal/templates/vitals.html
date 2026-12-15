@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Sinais Vitais · ProntuárioEdu{% endblock %}
 {% block content %}
+  <script src="{% static 'portal/vitals.js' %}" defer></script>
   {% include "patient_header.html" %}
   <section class="panel vital-panel">
     <div class="section-title">
-      {% include "icon.html" with graphic=modules.0.icon only %}<h2>Sinais Vitais</h2>
+      {% include "icon.html" with graphic=vitals_icon only %}<h2>Sinais Vitais</h2>
       <a href="{% url 'patient' person.id %}" class="text-link">Atendimentos</a>
     </div>
     <form method="post">
@@ -12,12 +14,20 @@
       {% if form.non_field_errors %}<div class="notice" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       <fieldset class="entry" {% if demo %}disabled{% endif %}>
         <legend class="sr-only">Aferição</legend>
-        <div class="field date-field">{{ form.medido_em.label_tag }}{{ form.medido_em }}{{ form.medido_em.errors }}</div>
         <div class="measures">
           {% for field in measures %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+          <div class="field"><label for="imc">IMC (auto)</label><output id="imc" for="id_peso id_altura">—</output></div>
         </div>
+        <section class="glasgow" aria-label="Escala de Glasgow">
+          <h3>Escala de Glasgow</h3>
+          <div><span>Ocular (AO)<output>—</output></span><span>Verbal (RV)<output>—</output></span><span>Motora (RM)<output>—</output></span></div>
+          <p>Sem registro pela API</p>
+        </section>
         <fieldset class="pain">
           <legend>Avaliação da Dor</legend>
+          <div class="pain-modes" aria-label="Escalas disponíveis">
+            <span>0–10 Normal</span><strong>Escala de Faces</strong><span title="Indisponível">PAINAD</span>
+          </div>
           <div class="faces">
             {% for choice, face in pain %}
               <label for="{{ choice.id_for_label }}" class="face">
@@ -30,8 +40,11 @@
           </div>
           {{ form.dor_num.errors }}
         </fieldset>
-        <div class="field notes">{{ form.observacoes.label_tag }}{{ form.observacoes }}{{ form.observacoes.errors }}</div>
         <button type="submit" class="primary">Registrar Sinais Vitais</button>
+        <div class="entry-details">
+          <div class="field date-field">{{ form.medido_em.label_tag }}{{ form.medido_em }}{{ form.medido_em.errors }}</div>
+          <div class="field notes">{{ form.observacoes.label_tag }}{{ form.observacoes }}{{ form.observacoes.errors }}</div>
+        </div>
       </fieldset>
       {% if demo %}<p class="hint">O registro está disponível no modo conectado à API.</p>{% endif %}
     </form>

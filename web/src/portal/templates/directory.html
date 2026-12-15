@@ -2,7 +2,7 @@
 {% block title %}{{ heading }} · ProntuárioEdu{% endblock %}
 {% block content %}
   <header class="banner">
-    {% if active_unit.icon %}<span class="badge">{% include "icon.html" with graphic=active_unit.icon only %}</span>{% endif %}
+    {% if active_unit.icon %}<span class="badge" style="--badge: {{ active_unit.badge }}">{% include "icon.html" with graphic=active_unit.icon only %}</span>{% endif %}
     <div><h1>{{ heading }}</h1><p>{{ total }} {% if showing_beds %}leito{{ total|pluralize }}{% else %}paciente{{ total|pluralize }}{% endif %}</p></div>
   </header>
   <section class="listing" aria-label="{% if showing_beds %}Leitos{% else %}Pacientes{% endif %}">
@@ -18,9 +18,17 @@
           <span class="avatar" aria-hidden="true">{{ person.initials }}</span>
           <div><strong>{{ person.nome }}</strong><small>{{ person.identificador }}{% if person.demo_bed %} · Leito {{ person.demo_bed }}{% endif %}</small>
           {% if person.demo_summary %}<small><em>{{ person.demo_summary }}</em></small>{% endif %}</div>
-          <span class="arrow" aria-hidden="true">›</span>
         </a>
-      {% empty %}<p class="empty">Nenhum paciente nesta lista.</p>{% endfor %}
+      {% empty %}
+        {% if not demo and total == 0 %}
+          <div class="empty">
+            <p><strong>A API ainda não tem pacientes cadastrados.</strong></p>
+            <p>Para explorar as telas com dados fictícios, inicie a demonstração separada. Ela usa a porta 3001 por padrão.</p>
+          </div>
+        {% else %}
+          <p class="empty">Nenhum paciente nesta página.</p>
+        {% endif %}
+      {% endfor %}
     {% endif %}
     {% include "pager.html" %}
   </section>
