@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
 
 from prontuario_backend.views.pagination import PaginationParams
 
@@ -12,8 +12,8 @@ class AgendamentoCreate(BaseModel):
 
     paciente_id: UUID
     unidade_id: UUID
-    inicio_previsto_em: datetime
-    fim_previsto_em: datetime | None = None
+    inicio_previsto_em: AwareDatetime
+    fim_previsto_em: AwareDatetime | None = None
 
     @model_validator(mode="after")
     def validate_interval(self):
@@ -28,8 +28,8 @@ class AgendamentoCreate(BaseModel):
 class AgendamentoPatch(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    inicio_previsto_em: datetime | None = None
-    fim_previsto_em: datetime | None = None
+    inicio_previsto_em: AwareDatetime | None = None
+    fim_previsto_em: AwareDatetime | None = None
 
     @model_validator(mode="after")
     def require_changes(self):
@@ -47,10 +47,10 @@ class AgendamentoFilters(PaginationParams):
     paciente_id: UUID | None = None
     unidade_id: UUID | None = None
     status: Literal["agendado", "cancelado"] | None = None
-    inicio_previsto_de: datetime | None = None
-    inicio_previsto_ate: datetime | None = None
-    fim_previsto_de: datetime | None = None
-    fim_previsto_ate: datetime | None = None
+    inicio_previsto_de: AwareDatetime | None = None
+    inicio_previsto_ate: AwareDatetime | None = None
+    fim_previsto_de: AwareDatetime | None = None
+    fim_previsto_ate: AwareDatetime | None = None
 
     @model_validator(mode="after")
     def validate_ranges(self):

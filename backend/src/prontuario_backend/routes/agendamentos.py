@@ -72,7 +72,7 @@ def buscar_agendamento(id: UUID):
     summary="Reagendar consulta",
     description="Altera parcialmente inicio_previsto_em e/ou fim_previsto_em.",
     operation_id="reagendar_agendamento",
-    responses=documented_errors(404),
+    responses=documented_errors(404, 409),
 )
 def reagendar_agendamento(id: UUID, payload: AgendamentoPatch):
     return agendamentos.reagendar(str(id), payload.model_dump(exclude_unset=True))
@@ -84,7 +84,7 @@ def reagendar_agendamento(id: UUID, payload: AgendamentoPatch):
     summary="Cancelar agendamento",
     description="Marca o agendamento como cancelado sem remover o registro.",
     operation_id="cancelar_agendamento",
-    responses=documented_errors(404),
+    responses=documented_errors(404, 409),
 )
 def cancelar_agendamento(id: UUID):
     return agendamentos.cancelar(str(id))

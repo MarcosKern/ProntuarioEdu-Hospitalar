@@ -4,6 +4,8 @@ from sqlalchemy import text
 
 from prontuario_backend.config.database import engine
 
+STATUS_ENCERRADA = "encerrada"
+
 SELECT_TURMA = """
 SELECT id, codigo, nome, professor_id, periodo, status, criado_em
 FROM cadastro__turmas
@@ -38,6 +40,13 @@ def professor_existe(professor_id):
 def criar(dados):
     turma_id = str(uuid4())
     with engine().begin() as connection:
+        professor = connection.execute(
+            text("SELECT 1 FROM cadastro__usuarios WHERE id = :id"),
+            {"id": dados["professor_id"]},
+        ).scalar_one_or_none()
+        if professor is None:
+            raise ValueError("Professor não encontrado.")
+
         connection.execute(
             text(
                 """
@@ -52,7 +61,7 @@ def criar(dados):
                 "codigo": dados["codigo"],
                 "nome": dados["nome"],
                 "professor_id": dados["professor_id"],
-                "periodo": dados.get("periodo"),
+                "periodo": dados.get("periodo") or None,
             },
         )
         return _buscar_por_id(connection, turma_id)
@@ -139,11 +148,11 @@ def encerrar(turma_id):
             text(
                 """
                 UPDATE cadastro__turmas
-                SET status = 'encerrada'
+                SET status = :status
                 WHERE id = :id
                 """
             ),
-            {"id": turma_id},
+            {"id": turma_id, "status": STATUS_ENCERRADA},
         )
         return _buscar_por_id(connection, turma_id)
 

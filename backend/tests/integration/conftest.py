@@ -8,6 +8,29 @@ from prontuario_backend.config.database import engine
 
 
 @pytest.fixture
+def atendimentos_schema(application_schema):
+    db = engine()
+    try:
+        with db.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS cadastro__atendimentos"))
+            connection.execute(
+                text("DROP TABLE IF EXISTS assistencial__contextos_assistenciais")
+            )
+            create_domain_tables(
+                connection,
+                "assistencial__contextos_assistenciais",
+                "cadastro__atendimentos",
+            )
+        yield db
+    finally:
+        with db.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS cadastro__atendimentos"))
+            connection.execute(
+                text("DROP TABLE IF EXISTS assistencial__contextos_assistenciais")
+            )
+
+
+@pytest.fixture
 def unidades(application_schema):
     rows = [
         {
@@ -269,3 +292,21 @@ def medicamentos(medicamentos_schema):
         )
 
     return rows
+
+
+@pytest.fixture
+def agendamentos_schema(atendimentos_schema):
+    db = engine()
+
+    try:
+        with db.begin() as connection:
+            create_domain_tables(
+                connection,
+                "assistencial__agendamentos",
+            )
+
+        yield db
+
+    finally:
+        with db.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS assistencial__agendamentos"))

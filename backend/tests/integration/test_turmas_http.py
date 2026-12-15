@@ -3,7 +3,6 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from tests.schema import create_domain_tables
 
 from prontuario_backend.main import create_app
 from prontuario_backend.views.errors import ErrorResponse
@@ -11,6 +10,7 @@ from prontuario_backend.views.errors import ErrorResponse
 PROFESSORES = (
     "00000000-0000-0000-0000-000000000501",
     "00000000-0000-0000-0000-000000000502",
+    "00000000-0000-0000-0000-000000000503",
 )
 
 
@@ -32,14 +32,34 @@ def turmas(application_schema):
                         "login": f"turmas-professor-{index}",
                     },
                 )
-            create_domain_tables(connection, "cadastro__turmas")
         yield {"professores": PROFESSORES}
     finally:
         with application_schema.begin() as connection:
-            connection.execute(text("DROP TABLE IF EXISTS cadastro__turmas"))
             connection.execute(
-                text("DELETE FROM cadastro__usuarios WHERE id IN (:id_a, :id_b)"),
-                {"id_a": PROFESSORES[0], "id_b": PROFESSORES[1]},
+                text(
+                    """
+                    DELETE FROM cadastro__turma_alunos
+                    WHERE turma_id IN (
+                        SELECT id FROM cadastro__turmas
+                        WHERE codigo LIKE :prefix
+                    )
+                    """
+                ),
+                {"prefix": "TURMA-HTTP-%"},
+            )
+            connection.execute(
+                text("DELETE FROM cadastro__turmas WHERE codigo LIKE :prefix"),
+                {"prefix": "TURMA-HTTP-%"},
+            )
+            connection.execute(
+                text(
+                    "DELETE FROM cadastro__usuarios WHERE id IN (:id_a, :id_b, :id_c)"
+                ),
+                {
+                    "id_a": PROFESSORES[0],
+                    "id_b": PROFESSORES[1],
+                    "id_c": PROFESSORES[2],
+                },
             )
 
 
@@ -91,7 +111,8 @@ def test_post_turma_persists_professor_and_rejects_duplicate_and_missing_profess
 
 
 def test_get_turmas_filters_counts_and_paginates(turmas):
-    professor_a, professor_b = turmas["professores"]
+    professor_a, professor_b = turmas["professores"][:2]
+    professor_without_turmas = turmas["professores"][2]
     with TestClient(create_app(), base_url="http://localhost") as client:
         for codigo, nome, professor_id in (
             ("TURMA-HTTP-11", "Alfa", professor_a),
@@ -120,6 +141,10 @@ def test_get_turmas_filters_counts_and_paginates(turmas):
             "/api/v1/turmas",
             params={"professor_id": professor_b},
         )
+        no_turmas = client.get(
+            "/api/v1/turmas",
+            params={"professor_id": professor_without_turmas},
+        )
         invalid_filter = client.get(
             "/api/v1/turmas",
             params={"professor_id": "not-a-uuid"},
@@ -131,6 +156,9 @@ def test_get_turmas_filters_counts_and_paginates(turmas):
     assert second.json()["items"][0]["nome"] == "Bravo"
     assert empty.json()["items"] == []
     assert other_professor.json()["total"] == 1
+    assert no_turmas.status_code == 200
+    assert no_turmas.json()["items"] == []
+    assert no_turmas.json()["total"] == 0
     assert invalid_filter.status_code == 422
 
 
