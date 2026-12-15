@@ -6,7 +6,7 @@ WORKDIR /app
 # Exige BusyBox corrigido para CVE-2026-140044 e a correção de krb5-libs no Alpine 3.23.
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
-    apk add --no-cache --upgrade krb5-libs=1.22.3-r0 'busybox>=1.37.0-r31'
+    apk add --no-cache --upgrade 'krb5-libs>=1.22.3-r0' 'busybox>=1.37.0-r31'
 COPY requirements.txt ./
 # CA opcional fornecida por BuildKit para ambientes com proxy corporativo.
 RUN --mount=type=secret,id=proxy_ca \
