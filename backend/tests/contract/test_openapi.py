@@ -336,7 +336,7 @@ def test_openapi_covers_public_operations(schema):
     assert all(tags.values())
 
 
-DOMAIN_OPERATION_ERRORS = {
+PATIENT_OPERATION_ERRORS = {
     "criar_paciente": {"422", "409"},
     "listar_pacientes": {"422"},
     "buscar_paciente": {"422", "404"},
@@ -385,13 +385,11 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         if method in ("post", "patch"):
             errors.add("415")
             errors.add("409")
-    if path.startswith("/api/v1/turmas") and identifier not in DOMAIN_OPERATION_ERRORS:
+    if path.startswith("/api/v1/turmas"):
         errors.add("422")
         if path == "/api/v1/turmas" and method == "post":
             errors.update({"404", "409"})
-        elif path == "/api/v1/turmas":
-            pass
-        else:
+        elif path != "/api/v1/turmas":
             errors.add("404")
             (parameter,) = operation["parameters"]
             assert (parameter["name"], parameter["in"]) == ("id", "path")
@@ -433,9 +431,9 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         if method == "patch" or path.endswith("/cancelamento"):
             errors.add("409")
 
-    if identifier in DOMAIN_OPERATION_ERRORS:
+    if identifier in PATIENT_OPERATION_ERRORS:
         assert operation["tags"] == ["Pacientes"]
-        errors.update(DOMAIN_OPERATION_ERRORS[identifier])
+        errors.update(PATIENT_OPERATION_ERRORS[identifier])
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
