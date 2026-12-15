@@ -10,6 +10,7 @@ from prontuario_backend.models.users import (
     buscar_cadastro_por_id,
     criar_cadastro_local,
     desativar_cadastro,
+    listar_cadastros,
 )
 
 PASSWORD = "Senha-Ficticia-123"
@@ -116,3 +117,11 @@ def test_desativar_cadastro_preserva_registro(application_schema):
         ).scalar_one()
     assert total == 1
     assert desativar_cadastro(str(uuid4())) is None
+
+
+@pytest.mark.parametrize(
+    ("limite", "deslocamento"), [(0, 0), (101, 0), (True, 0), (20, -1)]
+)
+def test_listar_cadastros_recusa_paginacao_invalida(limite, deslocamento):
+    with pytest.raises(ValueError, match="paginação"):
+        listar_cadastros(limite, deslocamento)

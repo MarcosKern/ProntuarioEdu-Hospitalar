@@ -94,11 +94,12 @@ def desativar_cadastro(usuario_id):
 
 
 def listar_cadastros(limite, deslocamento, ativo=None):
-    query = """
-        SELECT id, nome, login, email, ativo
-        FROM cadastro__usuarios
-    """
+    if type(limite) is not int or not 1 <= limite <= 100:
+        raise ValueError("Limite de paginação inválido")
+    if type(deslocamento) is not int or not 0 <= deslocamento <= 100000:
+        raise ValueError("Deslocamento de paginação inválido")
 
+    query = PUBLIC_CADASTRO_SELECT
     parametros = {
         "limite": limite,
         "deslocamento": deslocamento,
