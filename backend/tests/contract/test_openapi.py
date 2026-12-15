@@ -24,6 +24,36 @@ AUTH_OPERATION_ERRORS = {
 }
 
 OPERATIONS = {
+    ("/api/v1/agendamentos", "post"): (
+        "criar_agendamento",
+        "AgendamentoResponse",
+        201,
+        None,
+    ),
+    ("/api/v1/agendamentos", "get"): (
+        "listar_agendamentos",
+        "PageResponse_AgendamentoResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "get"): (
+        "buscar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}", "patch"): (
+        "reagendar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/agendamentos/{id}/cancelamento", "post"): (
+        "cancelar_agendamento",
+        "AgendamentoResponse",
+        200,
+        None,
+    ),
     ("/api/v1/pacientes", "post"): ("criar_paciente", "PacienteResponse", 201, None),
     ("/api/v1/pacientes", "get"): (
         "listar_pacientes",
@@ -233,6 +263,30 @@ OPERATIONS = {
         200,
         None,
     ),
+    (
+        "/api/v1/atendimentos/{atendimento_id}/sinais-vitais",
+        "post",
+    ): (
+        "criar_sinais_vitais",
+        "SinaisVitaisResponse",
+        201,
+        None,
+    ),
+    (
+        "/api/v1/atendimentos/{atendimento_id}/sinais-vitais",
+        "get",
+    ): (
+        "listar_sinais_vitais_por_atendimento",
+        "PageResponse_SinaisVitaisResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/sinais-vitais/{id}", "get"): (
+        "buscar_sinais_vitais",
+        "SinaisVitaisResponse",
+        200,
+        None,
+    ),
     ("/api/v1/me", "get"): (
         "get_current_identity",
         "IdentityResponse",
@@ -343,8 +397,18 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
             assert (parameter["name"], parameter["in"]) == ("id", "path")
             assert parameter["schema"]["format"] == "uuid"
 
-    if path == "/api/v1/pacientes/{paciente_id}/atendimentos" or path.startswith(
-        "/api/v1/atendimentos/"
+    if path.startswith("/api/v1/atendimentos/{atendimento_id}/sinais-vitais"):
+        assert operation["tags"] == ["Sinais vitais"]
+        errors.update({"404", "422"})
+        parameter = next(
+            item for item in operation["parameters"] if item["in"] == "path"
+        )
+        assert (parameter["name"], parameter["in"]) == ("atendimento_id", "path")
+        assert parameter["schema"]["format"] == "uuid"
+        if method == "post":
+            errors.add("503")
+    elif path == "/api/v1/pacientes/{paciente_id}/atendimentos" or path == (
+        "/api/v1/atendimentos/{id}"
     ):
         assert operation["tags"] == ["Atendimentos"]
         errors.update({"404", "422"})
@@ -354,6 +418,20 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         expected_name = "paciente_id" if path.startswith("/api/v1/pacientes/") else "id"
         assert (parameter["name"], parameter["in"]) == (expected_name, "path")
         assert parameter["schema"]["format"] == "uuid"
+    if path.startswith("/api/v1/sinais-vitais/"):
+        assert operation["tags"] == ["Sinais vitais"]
+        errors.update({"404", "422"})
+        (parameter,) = operation["parameters"]
+        assert (parameter["name"], parameter["in"]) == ("id", "path")
+        assert parameter["schema"]["format"] == "uuid"
+
+    if path.startswith("/api/v1/agendamentos"):
+        assert operation["tags"] == ["Agendamentos"]
+        errors.add("422")
+        if method != "get" or "{id}" in path:
+            errors.add("404")
+        if method == "patch" or path.endswith("/cancelamento"):
+            errors.add("409")
 
     if identifier in DOMAIN_OPERATION_ERRORS:
         assert operation["tags"] == ["Pacientes"]

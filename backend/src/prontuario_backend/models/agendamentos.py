@@ -12,7 +12,15 @@ STATUS_AGENDADO = "agendado"
 STATUS_CANCELADO = "cancelado"
 
 
-SELECT_AGENDAMENTOS = """
+AGENDAMENTOS_FICTICIOS = """
+FROM assistencial__agendamentos a
+JOIN cadastro__pacientes p
+    ON p.id = a.paciente_id
+WHERE p.ficticio = 1
+"""
+
+SELECT_AGENDAMENTOS = (
+    """
 SELECT
     a.id,
     a.paciente_id,
@@ -23,14 +31,12 @@ SELECT
     a.status,
     a.atendimento_id,
     a.criado_em
-FROM assistencial__agendamentos a
-JOIN cadastro__pacientes p
-    ON p.id = a.paciente_id
-WHERE p.ficticio = 1
 """
+    + AGENDAMENTOS_FICTICIOS
+)
 
 
-def _buscar_por_id(connection, agendamento_id):
+def _buscar_por_id(connection, agendamento_id, *, bloquear=False):
     resultado = (
         connection.execute(
             text(
@@ -38,6 +44,7 @@ def _buscar_por_id(connection, agendamento_id):
                 + """
             AND a.id = :id
             """
+                + (" FOR UPDATE" if bloquear else "")
             ),
             {"id": agendamento_id},
         )
@@ -157,6 +164,10 @@ def listar(
     status=None,
     limite=DEFAULT_LIMIT,
     deslocamento=0,
+    *,
+    unidade_id=None,
+    fim_de=None,
+    fim_ate=None,
 ):
     """
     Lista agendamentos com filtros opcionais.
@@ -177,6 +188,17 @@ def listar(
         status,
     )
 
+    if unidade_id is not None:
+        filtros += "\nAND a.unidade_id = :unidade_id"
+        parametros["unidade_id"] = unidade_id
+    for chave, data, condicao in (
+        ("fim_de", fim_de, "AND a.fim_previsto_em >= :fim_de"),
+        ("fim_ate", fim_ate, "AND a.fim_previsto_em <= :fim_ate"),
+    ):
+        if data is not None:
+            filtros += "\n" + condicao
+            parametros[chave] = _normalizar_data_hora(data, chave)
+
     parametros_paginacao = parametros | {
         "limite": limite,
         "deslocamento": deslocamento,
@@ -187,16 +209,7 @@ def listar(
         # aos filtros, sem considerar a paginação.
 
         total = connection.execute(
-            text(
-                """
-                SELECT COUNT(*)
-                FROM assistencial__agendamentos a
-                JOIN cadastro__pacientes p
-                    ON p.id = a.paciente_id
-                WHERE p.ficticio = 1
-                """
-                + filtros
-            ),
+            text("SELECT COUNT(*) " + AGENDAMENTOS_FICTICIOS + filtros),
             parametros,
         ).scalar_one()
 
@@ -308,30 +321,29 @@ def criar(dados):
 
 
 def reagendar(agendamento_id, inicio, fim=None):
+    dados = {"inicio_previsto_em": inicio}
+    if fim is not None:
+        dados["fim_previsto_em"] = fim
+    return reagendar_parcial(agendamento_id, dados)
+
+
+def reagendar_parcial(agendamento_id, dados):
     if not isinstance(agendamento_id, str) or not agendamento_id.strip():
         return None
 
-    inicio_normalizado = _normalizar_data_hora(
-        inicio,
-        "Início previsto",
-    )
-
-    fim_normalizado = (
-        _normalizar_data_hora(fim, "Fim previsto") if fim is not None else None
-    )
-
     with engine().begin() as connection:
-        agendamento_atual = _buscar_por_id(connection, agendamento_id)
-
+        agendamento_atual = _buscar_por_id(connection, agendamento_id, bloquear=True)
         if agendamento_atual is None:
             return None
 
-        fim_efetivo = (
-            fim_normalizado
-            if fim_normalizado is not None
-            else agendamento_atual["fim_previsto_em"]
+        inicio_normalizado = _normalizar_data_hora(
+            dados.get("inicio_previsto_em", agendamento_atual["inicio_previsto_em"]),
+            "Início previsto",
         )
-
+        fim = dados.get("fim_previsto_em", agendamento_atual["fim_previsto_em"])
+        fim_efetivo = (
+            _normalizar_data_hora(fim, "Fim previsto") if fim is not None else None
+        )
         if fim_efetivo is not None and fim_efetivo <= inicio_normalizado:
             raise ValueError("Fim previsto deve ser posterior ao início")
 

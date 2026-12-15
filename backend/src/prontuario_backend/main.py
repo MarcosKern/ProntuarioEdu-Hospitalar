@@ -11,6 +11,7 @@ from starlette.responses import JSONResponse, Response
 from prontuario_backend.config.http import SecurityMiddleware
 from prontuario_backend.config.settings import get_settings
 from prontuario_backend.config.swagger import enable_bearer_token_input, swagger_config
+from prontuario_backend.routes.agendamentos import router as agendamentos_router
 from prontuario_backend.routes.api import router
 from prontuario_backend.routes.atendimentos import router as atendimentos_router
 from prontuario_backend.routes.contextos_assistenciais import (
@@ -20,6 +21,7 @@ from prontuario_backend.routes.leitos import router as leitos_router
 from prontuario_backend.routes.medicamentos import router as medicamentos_router
 from prontuario_backend.routes.pacientes import router as pacientes_router
 from prontuario_backend.routes.profissionais import router as profissionais_router
+from prontuario_backend.routes.sinais_vitais import router as sinais_vitais_router
 from prontuario_backend.routes.turmas import router as turmas_router
 from prontuario_backend.routes.unidades import router as unidades_router
 from prontuario_backend.views.errors import error_body
@@ -66,6 +68,7 @@ def create_app() -> FastAPI:
     if settings.app_env in {"development", "test"}:
         app.include_router(pacientes_router)
     if not production:
+        app.include_router(agendamentos_router)
         app.include_router(atendimentos_router)
         app.include_router(medicamentos_router)
         app.include_router(turmas_router)
@@ -73,6 +76,7 @@ def create_app() -> FastAPI:
         app.include_router(contextos_assistenciais_router)
         app.include_router(leitos_router)
         app.include_router(profissionais_router)
+        app.include_router(sinais_vitais_router)
 
         @app.get("/metrics", include_in_schema=False)
         def metrics():
