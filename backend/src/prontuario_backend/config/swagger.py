@@ -20,6 +20,10 @@ def swagger_config(settings: Settings):
         ],
         "openapi_tags": [
             {"name": "Agendamentos", "description": "Agendamentos fictícios."},
+            {
+                "name": "Pacientes",
+                "description": "Cadastro e consulta em ambiente educacional.",
+            },
             {"name": "Desenvolvimento", "description": "Saúde da API e do MySQL."},
             {
                 "name": "Autenticação",
@@ -52,6 +56,10 @@ def swagger_config(settings: Settings):
             {
                 "name": "Atendimentos",
                 "description": "Abertura e consulta de atendimentos de pacientes fictícios.",
+            },
+            {
+                "name": "Sinais vitais",
+                "description": "Registro e consulta de sinais vitais em atendimentos fictícios.",
             },
         ],
         "swagger_ui_parameters": {

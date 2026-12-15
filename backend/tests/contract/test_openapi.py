@@ -54,6 +54,26 @@ OPERATIONS = {
         200,
         None,
     ),
+    ("/api/v1/pacientes", "post"): ("criar_paciente", "PacienteResponse", 201, None),
+    ("/api/v1/pacientes", "get"): (
+        "listar_pacientes",
+        "PageResponse_PacienteResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/pacientes/{id}", "get"): (
+        "buscar_paciente",
+        "PacienteResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/pacientes/{id}", "patch"): (
+        "atualizar_paciente",
+        "PacienteResponse",
+        200,
+        None,
+    ),
+    ("/api/v1/pacientes/{id}", "delete"): ("desativar_paciente", None, 204, None),
     ("/health", "get"): ("check_health", "HealthResponse", 200, None),
     ("/api/v1/unidades", "post"): (
         "criar_unidade",
@@ -243,6 +263,30 @@ OPERATIONS = {
         200,
         None,
     ),
+    (
+        "/api/v1/atendimentos/{atendimento_id}/sinais-vitais",
+        "post",
+    ): (
+        "criar_sinais_vitais",
+        "SinaisVitaisResponse",
+        201,
+        None,
+    ),
+    (
+        "/api/v1/atendimentos/{atendimento_id}/sinais-vitais",
+        "get",
+    ): (
+        "listar_sinais_vitais_por_atendimento",
+        "PageResponse_SinaisVitaisResponse_",
+        200,
+        None,
+    ),
+    ("/api/v1/sinais-vitais/{id}", "get"): (
+        "buscar_sinais_vitais",
+        "SinaisVitaisResponse",
+        200,
+        None,
+    ),
     ("/api/v1/me", "get"): (
         "get_current_identity",
         "IdentityResponse",
@@ -292,6 +336,15 @@ def test_openapi_covers_public_operations(schema):
     assert all(tags.values())
 
 
+PATIENT_OPERATION_ERRORS = {
+    "criar_paciente": {"422", "409"},
+    "listar_pacientes": {"422"},
+    "buscar_paciente": {"422", "404"},
+    "atualizar_paciente": {"422", "404"},
+    "desativar_paciente": {"422", "404"},
+}
+
+
 @pytest.mark.parametrize("path,method", OPERATIONS)
 def test_operation_documents_success_errors_and_scopes(schema, path, method):
     identifier, response_model, status, scopes = OPERATIONS[path, method]
@@ -336,16 +389,24 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         errors.add("422")
         if path == "/api/v1/turmas" and method == "post":
             errors.update({"404", "409"})
-        elif path == "/api/v1/turmas":
-            pass
-        else:
+        elif path != "/api/v1/turmas":
             errors.add("404")
             (parameter,) = operation["parameters"]
             assert (parameter["name"], parameter["in"]) == ("id", "path")
             assert parameter["schema"]["format"] == "uuid"
 
-    if path.startswith("/api/v1/pacientes/") or path.startswith(
-        "/api/v1/atendimentos/"
+    if path.startswith("/api/v1/atendimentos/{atendimento_id}/sinais-vitais"):
+        assert operation["tags"] == ["Sinais vitais"]
+        errors.update({"404", "422"})
+        parameter = next(
+            item for item in operation["parameters"] if item["in"] == "path"
+        )
+        assert (parameter["name"], parameter["in"]) == ("atendimento_id", "path")
+        assert parameter["schema"]["format"] == "uuid"
+        if method == "post":
+            errors.add("503")
+    elif path == "/api/v1/pacientes/{paciente_id}/atendimentos" or path == (
+        "/api/v1/atendimentos/{id}"
     ):
         assert operation["tags"] == ["Atendimentos"]
         errors.update({"404", "422"})
@@ -355,6 +416,12 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
         expected_name = "paciente_id" if path.startswith("/api/v1/pacientes/") else "id"
         assert (parameter["name"], parameter["in"]) == (expected_name, "path")
         assert parameter["schema"]["format"] == "uuid"
+    if path.startswith("/api/v1/sinais-vitais/"):
+        assert operation["tags"] == ["Sinais vitais"]
+        errors.update({"404", "422"})
+        (parameter,) = operation["parameters"]
+        assert (parameter["name"], parameter["in"]) == ("id", "path")
+        assert parameter["schema"]["format"] == "uuid"
 
     if path.startswith("/api/v1/agendamentos"):
         assert operation["tags"] == ["Agendamentos"]
@@ -363,6 +430,10 @@ def test_operation_documents_success_errors_and_scopes(schema, path, method):
             errors.add("404")
         if method == "patch" or path.endswith("/cancelamento"):
             errors.add("409")
+
+    if identifier in PATIENT_OPERATION_ERRORS:
+        assert operation["tags"] == ["Pacientes"]
+        errors.update(PATIENT_OPERATION_ERRORS[identifier])
 
     responses = operation["responses"]
     assert set(responses) == {str(status)} | errors
