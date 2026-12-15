@@ -19,6 +19,7 @@ def swagger_config(settings: Settings):
             {"url": "/", "description": "Mesma origem usada para acessar a API"}
         ],
         "openapi_tags": [
+            {"name": "Agendamentos", "description": "Agendamentos fictícios."},
             {"name": "Desenvolvimento", "description": "Saúde da API e do MySQL."},
             {
                 "name": "Autenticação",
@@ -47,6 +48,10 @@ def swagger_config(settings: Settings):
             {
                 "name": "Turmas",
                 "description": "Cadastro e acompanhamento de turmas e seus professores.",
+            },
+            {
+                "name": "Atendimentos",
+                "description": "Abertura e consulta de atendimentos de pacientes fictícios.",
             },
         ],
         "swagger_ui_parameters": {

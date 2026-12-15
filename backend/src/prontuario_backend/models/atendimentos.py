@@ -154,9 +154,11 @@ def atualizar_resumo(atendimento_id, resumo):
         resultado = connection.execute(
             text(
                 """
-                UPDATE cadastro__atendimentos
-                SET diagnostico_resumo = :resumo
-                WHERE id = :id
+                UPDATE cadastro__atendimentos a
+                JOIN cadastro__pacientes p
+                  ON p.id = a.paciente_id AND p.ficticio = 1
+                SET a.diagnostico_resumo = :resumo
+                WHERE a.id = :id
                 """
             ),
             {"id": atendimento_id, "resumo": resumo},
@@ -189,7 +191,7 @@ def listar_por_paciente(
                 text(
                     """
 SELECT a.id, a.paciente_id, a.unidade_id, a.tipo_atendimento,
-       a.admissao_em, a.status
+       a.admissao_em, a.status, a.diagnostico_resumo
 FROM cadastro__atendimentos a
 JOIN cadastro__pacientes p ON p.id = a.paciente_id
 WHERE a.paciente_id = :paciente_id
@@ -245,7 +247,7 @@ WHERE a.paciente_id = :paciente_id
                 text(
                     """
 SELECT a.id, a.paciente_id, a.unidade_id, a.tipo_atendimento,
-       a.admissao_em, a.status
+       a.admissao_em, a.status, a.diagnostico_resumo
 FROM cadastro__atendimentos a
 JOIN cadastro__pacientes p ON p.id = a.paciente_id
 WHERE a.paciente_id = :paciente_id

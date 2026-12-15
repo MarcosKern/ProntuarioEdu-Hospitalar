@@ -13,6 +13,7 @@ SELECT h.id, h.atendimento_id, h.contexto_id, h.unidade_id, h.inicio_em,
 FROM assistencial__historico_contextos_atendimento h
 JOIN cadastro__atendimentos a ON a.id = h.atendimento_id
 JOIN cadastro__pacientes p ON p.id = a.paciente_id
+WHERE p.ficticio = 1
 """
 
 
@@ -26,8 +27,7 @@ def listar_por_atendimento(atendimento_id):
                 text(
                     SELECT_PASSAGEM
                     + """
-WHERE h.atendimento_id = :atendimento_id
-  AND p.ficticio = 1
+AND h.atendimento_id = :atendimento_id
 ORDER BY h.inicio_em, h.id
 """
                 ),
@@ -145,15 +145,10 @@ def _bloquear_atendimento(connection, atendimento_id):
         connection.execute(
             text(
                 """
-SELECT id, unidade_id
-FROM cadastro__atendimentos
-WHERE id = :atendimento_id
-  AND EXISTS (
-      SELECT 1
-      FROM cadastro__pacientes
-      WHERE id = cadastro__atendimentos.paciente_id
-        AND ficticio = 1
-  )
+SELECT a.id, a.unidade_id
+FROM cadastro__atendimentos a
+JOIN cadastro__pacientes p ON p.id = a.paciente_id
+WHERE a.id = :atendimento_id AND p.ficticio = 1
 FOR UPDATE
 """
             ),
@@ -188,7 +183,7 @@ FOR UPDATE
 def _buscar_por_id(connection, passagem_id):
     row = (
         connection.execute(
-            text(SELECT_PASSAGEM + " WHERE h.id = :id"),
+            text(SELECT_PASSAGEM + " AND h.id = :id"),
             {"id": passagem_id},
         )
         .mappings()
