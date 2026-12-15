@@ -236,3 +236,26 @@ Exemplo de criação:
 ## Testes e acompanhamento
 
 Os testes unitários verificam os DTOs e os limites. Os testes de contrato usam requisições HTTP reais contra a aplicação em memória, e cobrem os schemas gerados, as respostas documentadas e a validação HTTP. A geração do OpenAPI é verificada sem acesso ao banco. A regressão do login é validada separadamente com MySQL descartável. Evidências e autorizações estão na [etapa 3 do F01](../../docs/historico/F01.md).
+
+## Pacientes fictícios
+
+As rotas estão disponíveis em desenvolvimento e testes.
+
+| Método | Caminho | Resposta |
+| --- | --- | --- |
+| POST | `/api/v1/pacientes` | 201 |
+| GET | `/api/v1/pacientes` | 200, página de pacientes ativos |
+| GET | `/api/v1/pacientes/{id}` | 200 |
+| PATCH | `/api/v1/pacientes/{id}` | 200 |
+| DELETE | `/api/v1/pacientes/{id}` | 204, sem corpo |
+
+Exemplo de cadastro:
+
+```json
+{"identificador":"PAC-TESTE-01","nome":"Paciente Simulado","nascimento":"2000-01-15"}
+```
+
+O identificador é único (409 quando duplicado). IDs ausentes retornam 404 e
+entradas inválidas retornam 422. Em PATCH, campos omitidos são preservados.
+`nascimento` e `sexo` podem ser limpos com `null`. DELETE desativa o registro,
+retirando-o das listagens, e o backend fixa `ficticio=1` na criação.
