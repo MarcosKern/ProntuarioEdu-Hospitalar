@@ -2,7 +2,7 @@
   {% if active_unit.icon %}<span class="badge" style="--badge: {{ active_unit.badge }}">{% include "icon.html" with graphic=active_unit.icon only %}</span>
   {% else %}<span class="avatar" aria-hidden="true">{{ person.initials }}</span>{% endif %}
   <div><h1>{{ person.nome }}</h1>
-    <p>{{ person.identificador }}{% if person.demo_bed %} · Leito {{ person.demo_bed }}{% elif active_unit %} · {{ active_unit.nome }}{% endif %}</p>
+    <p>{% if person.age != None %}{{ person.age }} anos{% else %}{{ person.identificador }}{% endif %}{% if person.demo_bed %} Leito {{ person.demo_bed }}{% elif active_unit and person.age != None %} {{ active_unit.nome }}{% endif %}</p>
     {% firstof visit.diagnostico_resumo person.demo_summary as summary %}{% if summary %}<p><em>{{ summary }}</em></p>{% endif %}
   </div>
 </header>

@@ -6,6 +6,8 @@ from django.conf import settings
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
 
@@ -95,7 +97,8 @@ def page(request, template, *, units=(), **context):
     status = context.pop("status", 200)
     selected = context.get("active_unit")
     vitals_url = context.pop("vitals_url", None)
-    if selected or vitals_url:
+    show_modules = context.pop("show_modules", False)
+    if selected and show_modules:
         context["modules"] = modules(selected["kind"] if selected else "", vitals_url)
     return render(
         request,
@@ -158,8 +161,16 @@ def find(rows, record_id):
 
 
 def patient_card(row):
+    age = row.get("demo_age")
+    birth = parse_date(str(row.get("nascimento", ""))[:10])
+    if age is None and birth:
+        today = timezone.localdate()
+        age = today.year - birth.year - (
+            (today.month, today.day) < (birth.month, birth.day)
+        )
     return row | {
-        "initials": "".join(word[0] for word in row["nome"].split()[:2]).upper()
+        "initials": "".join(word[0] for word in row["nome"].split()[:2]).upper(),
+        "age": age,
     }
 
 
@@ -201,7 +212,13 @@ def unit(request, unit_id):
             raise Http404
         selected = style_unit(api.request(f"unidades/{unit_id}"))
     if selected["kind"] == "cme":
-        return page(request, "cme.html", units=units, active_unit=selected)
+        return page(
+            request,
+            "cme.html",
+            units=units,
+            active_unit=selected,
+            show_modules=True,
+        )
     if settings.DEMO:
         cards = [
             patient_card(row)
@@ -259,6 +276,8 @@ def patient(request, patient_id):
         )
     )
     selected = units_by_id.get(unit_id)
+    if selected and selected["kind"] == "cme":
+        return redirect("unit", unit_id=selected["id"])
     visits = [
         row
         | {
@@ -280,8 +299,10 @@ def patient(request, patient_id):
         units=units,
         person=patient_card(record),
         visits=visits,
+        visits_total=result["total"],
         active_unit=selected,
         vitals_url=vitals_url,
+        show_modules=selected is not None,
         pager=pagination(result, offset),
     )
 
@@ -297,6 +318,10 @@ def vitals(request, patient_id, visit_id):
         visit = api.request(f"atendimentos/{visit_id}")
     if UUID(visit["paciente_id"]) != patient_id:
         raise Http404
+    units = get_units()
+    selected = next((row for row in units if row["id"] == visit["unidade_id"]), None)
+    if selected and selected["kind"] == "cme":
+        return redirect("unit", unit_id=selected["id"])
     form = VitalsForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and settings.DEMO:
         return HttpResponseNotAllowed(["GET", "HEAD"])
@@ -335,14 +360,13 @@ def vitals(request, patient_id, visit_id):
     readings = [
         row | {"date": parse_datetime(row["medido_em"])} for row in result["items"]
     ]
-    units = get_units()
-    selected = next((row for row in units if row["id"] == visit["unidade_id"]), None)
     return page(
         request,
         "vitals.html",
         units=units,
         person=patient_card(record),
         active_unit=selected,
+        show_modules=selected is not None,
         visit=visit,
         form=form,
         measures=[form[key] for key, _, _ in MEASUREMENTS],

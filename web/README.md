@@ -22,7 +22,7 @@ Na raiz do repositório:
 docker compose -f web/compose.demo.yaml up --build -d
 ```
 
-Abra [localhost:3001](http://localhost:3001). A página exibe **Modo demonstração · Dados fictícios** e abre na Emergência. Há unidades, pacientes, leitos ilustrativos, atendimentos e uma aferição. Os exemplos vêm de `src/portal/demo.py`. A demonstração funciona sem o backend e pode rodar junto com o modo API da porta 3000.
+Abra [localhost:3001](http://localhost:3001). A página identifica os dados fictícios e abre na Emergência. Os exemplos sintéticos de pacientes, leitos, atendimentos e aferição vêm de `src/portal/demo.py` e existem apenas em memória no modo de demonstração. A demonstração funciona sem o backend e pode rodar junto com o modo API da porta 3000.
 
 Se já tiver a imagem `prontuario-web:demo`, pode reaproveitá-la em vez do Compose:
 
@@ -38,6 +38,6 @@ No modo API, a lista começa vazia quando o banco do ambiente ainda não tem pac
 
 [modulos-prontuario-edu](https://www.canva.com/design/DAHbNvpmkdA) orienta o painel de unidades e pacientes, o cabeçalho de atendimento e a tela de sinais vitais. Os ícones em `src/portal/static/portal/canva/` foram extraídos como caminhos vetoriais do PDF fornecido. As fontes locais Inter, Poppins e Nunito Sans têm suas licenças em `src/portal/static/portal/fonts/`.
 
-Emergência, Internação e UTI exibem os módulos assistenciais comuns. A Maternidade acrescenta Parto Seguro, Apgar/Capurro e Triagem Neonatal. O Centro cirúrgico acrescenta Cirurgia Segura. A CME exibe Rastreio de Kits, Área Suja, Estoque e Esterilização.
+Emergência, Internação e UTI exibem os módulos assistenciais comuns dentro de um atendimento. A Maternidade acrescenta Parto Seguro, Apgar/Capurro e Triagem Neonatal. O Centro cirúrgico acrescenta Cirurgia Segura. A CME exibe Rastreio de Kits, Área Suja, Estoque e Esterilização sem carregar dados clínicos.
 
 Sinais Vitais fica acessível a partir de um atendimento. Os módulos sem contrato HTTP aparecem indisponíveis. A tela mostra a referência visual de Glasgow sem enviar esses campos. O IMC é calculado localmente a partir de peso em kg e altura em cm e fica fora da requisição.

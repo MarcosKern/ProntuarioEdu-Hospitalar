@@ -26,24 +26,26 @@ PATIENTS = [
         "nome": name,
         "identificador": f"SIM-{i:02d}",
         "nascimento": birth,
+        "demo_age": age,
         "ficticio": 1,
         "demo_unit": uid(unit),
         "demo_bed": bed,
         "demo_summary": summary,
     }
-    for i, (name, birth, unit, bed, summary) in enumerate(
+    for i, (name, birth, age, unit, bed, summary) in enumerate(
         [
-            ("Marina Exemplo", "1981-03-12", 1, "EM-01", "Observação em simulação"),
-            ("João Simulado", "1959-07-09", 1, "EM-02", "Admissão em simulação"),
-            ("Pedro Exemplo", "1998-06-02", 1, "EM-03", "Avaliação em simulação"),
+            ("Maria Oliveira", "1981-03-12", 45, 1, "EM-01", "Sepse grave"),
+            ("João Costa", "1959-07-09", 67, 1, "EM-02", "IAM com supra ST"),
+            ("Pedro Lima", "1998-06-02", 28, 1, "EM-03", "TC Moderado"),
             (
-                "Fernanda Simulada",
+                "Fernanda Silva",
                 "2002-10-04",
+                24,
                 3,
                 "MAT-02",
-                "Atendimento de simulação",
+                "Pré-eclâmpsia",
             ),
-            ("Marcelo Exemplo", "1963-08-18", 5, "CC-01", "Procedimento de simulação"),
+            ("Marcelo Rocha", "1963-08-18", 63, 5, "CC-01", "Colecistectomia"),
         ],
         start=1,
     )
