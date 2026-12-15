@@ -22,7 +22,20 @@ SELECT
     revogado_em,
     motivo,
     criado_em
-FROM cadastro__alocacoes_pacientes
+FROM cadastro__alocacoes_pacientes a
+"""
+
+
+PACIENTE_FICTICIO = """
+    EXISTS (
+        SELECT 1 FROM cadastro__pacientes p
+        WHERE p.id = a.paciente_id AND p.ficticio = 1
+    )
+"""
+VIGENCIA = """
+    a.revogado_em IS NULL
+    AND a.inicio_em <= :agora
+    AND (a.expira_em IS NULL OR a.expira_em > :agora)
 """
 
 
@@ -63,7 +76,7 @@ def buscar_por_id(alocacao_id):
     with engine().connect() as connection:
         row = (
             connection.execute(
-                text(SELECT_ALOCACAO + " WHERE id = :id"),
+                text(SELECT_ALOCACAO + " WHERE a.id = :id AND " + PACIENTE_FICTICIO),
                 {"id": alocacao_id},
             )
             .mappings()
@@ -77,11 +90,14 @@ def listar_por_atendimento(
     atendimento_id,
     limite=DEFAULT_LIMIT,
     deslocamento=0,
+    *,
+    somente_vigentes=False,
 ):
     """
     Lista todas as concessões de um atendimento,
     incluindo vigentes, futuras, expiradas e revogadas.
 
+    Com somente_vigentes, exclui concessões futuras, expiradas e revogadas.
     Retorna (lista, total).
     """
     if not isinstance(atendimento_id, str) or not atendimento_id:
@@ -89,35 +105,25 @@ def listar_por_atendimento(
 
     _validar_paginacao(limite, deslocamento)
 
-    parametros = {
-        "atendimento_id": atendimento_id,
-        "limite": limite,
-        "deslocamento": deslocamento,
-    }
+    filtro = " WHERE a.atendimento_id = :atendimento_id AND " + PACIENTE_FICTICIO
+    parametros = {"atendimento_id": atendimento_id}
+    if somente_vigentes:
+        filtro += " AND " + VIGENCIA
+        parametros["agora"] = _agora_utc()
 
     with engine().connect() as connection, connection.begin():
         total = connection.execute(
-            text(
-                """
-                SELECT COUNT(*)
-                FROM cadastro__alocacoes_pacientes
-                WHERE atendimento_id = :atendimento_id
-                """
-            ),
-            {"atendimento_id": atendimento_id},
+            text("SELECT COUNT(*) FROM cadastro__alocacoes_pacientes a " + filtro),
+            parametros,
         ).scalar_one()
-
         rows = (
             connection.execute(
                 text(
                     SELECT_ALOCACAO
-                    + """
-                    WHERE atendimento_id = :atendimento_id
-                    ORDER BY inicio_em DESC, id
-                    LIMIT :limite OFFSET :deslocamento
-                    """
+                    + filtro
+                    + " ORDER BY a.inicio_em DESC, a.id LIMIT :limite OFFSET :deslocamento"
                 ),
-                parametros,
+                parametros | {"limite": limite, "deslocamento": deslocamento},
             )
             .mappings()
             .all()
@@ -149,14 +155,12 @@ def listar_por_usuario(
 
     agora = _agora_utc()
 
-    filtro = """
-        WHERE
-            a.revogado_em IS NULL
-            AND a.inicio_em <= :agora
-            AND (
-                a.expira_em IS NULL
-                OR a.expira_em > :agora
-            )
+    filtro = (
+        " WHERE "
+        + PACIENTE_FICTICIO
+        + " AND "
+        + VIGENCIA
+        + """
             AND (
                 a.aluno_id = :aluno_id
 
@@ -186,6 +190,7 @@ def listar_por_usuario(
                 )
             )
     """
+    )
 
     parametros = {
         "aluno_id": aluno_id,

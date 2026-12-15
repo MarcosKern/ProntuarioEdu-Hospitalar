@@ -403,6 +403,21 @@ def test_listar_por_atendimento_preserva_historico(
         assert total == 4
         assert set(ids).issubset(ids_encontrados)
 
+        vigentes, total = listar_por_atendimento(
+            cenario["atendimento_id"],
+            somente_vigentes=True,
+        )
+        assert total == 1
+        assert [item["id"] for item in vigentes] == [ids[0]]
+
+        pagina_vazia, total = listar_por_atendimento(
+            cenario["atendimento_id"],
+            deslocamento=1,
+            somente_vigentes=True,
+        )
+        assert pagina_vazia == []
+        assert total == 1
+
     finally:
         with engine().begin() as connection:
             limpar_cenario(connection, cenario, ids)
