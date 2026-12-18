@@ -20,7 +20,7 @@ click==8.5.0
     # via uvicorn
 cryptography==51.0.1
     # via -r requirements.in
-fastapi==0.165.2
+fastapi==0.168.1
     # via -r requirements.in
 h11==0.16.0
     # via uvicorn
@@ -53,7 +53,7 @@ python-dotenv==1.2.4
     # via
     #   -r requirements.in
     #   pydantic-settings
-redis==8.2.0
+redis==8.2.1
     # via -r requirements.in
 sqlalchemy==2.1.10
     # via
@@ -80,5 +80,5 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
-uvicorn==0.56.0
+uvicorn==0.57.0
     # via -r requirements.in
