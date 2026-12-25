@@ -20,7 +20,7 @@ click==8.5.0
     # via uvicorn
 cryptography==51.0.1
     # via -r requirements.in
-fastapi==0.165.2
+fastapi==0.168.4
     # via -r requirements.in
 h11==0.16.0
     # via uvicorn
@@ -32,7 +32,7 @@ markupsafe==3.0.4
     # via mako
 opentelemetry-api==1.45.2
     # via fastapi
-prometheus-client==0.26.0
+prometheus-client==0.27.0
     # via -r requirements.in
 pycparser==3.12
     # via cffi
@@ -53,13 +53,13 @@ python-dotenv==1.2.4
     # via
     #   -r requirements.in
     #   pydantic-settings
-redis==8.2.0
+redis==8.2.1
     # via -r requirements.in
 sqlalchemy==2.1.10
     # via
     #   -r requirements.in
     #   alembic
-starlette==1.10.0
+starlette==1.11.2
     # via
     #   -r requirements.in
     #   fastapi
@@ -80,5 +80,5 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
-uvicorn==0.56.0
+uvicorn==0.58.0
     # via -r requirements.in
