@@ -51,7 +51,7 @@ cyclonedx-python-lib==11.12.0
     # via pip-audit
 defusedxml==0.7.1
     # via py-serializable
-fastapi==0.165.2
+fastapi==0.168.4
     # via -r requirements.txt
 filelock==4.3.3
     # via cachecontrol
@@ -113,7 +113,7 @@ platformdirs==4.14.5
     # via pip-audit
 pluggy==1.7.0
     # via pytest
-prometheus-client==0.26.0
+prometheus-client==0.27.0
     # via -r requirements.txt
 py-serializable==2.1.0
     # via cyclonedx-python-lib
@@ -152,7 +152,7 @@ python-dotenv==1.2.4
     # via
     #   -r requirements.txt
     #   pydantic-settings
-redis==8.2.0
+redis==8.2.1
     # via -r requirements.txt
 requests==2.34.2
     # via
@@ -168,7 +168,7 @@ sqlalchemy==2.1.10
     # via
     #   -r requirements.txt
     #   alembic
-starlette==1.10.0
+starlette==1.11.2
     # via
     #   -r requirements.txt
     #   fastapi
@@ -198,7 +198,7 @@ typing-inspection==0.4.5
     #   pydantic-settings
 urllib3==2.8.0
     # via requests
-uvicorn==0.56.0
+uvicorn==0.58.0
     # via -r requirements.txt
 wheel==0.48.0
     # via pip-tools
